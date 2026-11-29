@@ -26,7 +26,7 @@ HR = {"resting_hr": 61, "hr_easy_min": 135, "hr_easy_max": 148, "hr_ceiling": 15
 
 def test_shape_keeps_warm_cool_and_caps_running():
     shape = hr_mode_plan(LONG, 148, 125)
-    assert shape == {"warm_s": 300, "cool_s": 300, "run_s": 840, "run_cap_s": 1008,
+    assert shape == {"total_s": 2160, "warm_s": 300, "cool_s": 300, "run_s": 840, "run_cap_s": 1008,
                      "reps": 5, "run_to": 148, "walk_to": 125}
 
 
@@ -44,6 +44,13 @@ def test_payload_runs_until_and_walks_until_heart_rate():
     assert (run["targetValueOne"], run["targetValueTwo"]) == (135.0, 148.0)
     assert steps[0]["endCondition"]["conditionTypeKey"] == "time"
     assert p["estimatedDurationInSecs"] == 2160
+
+
+def test_estimate_comes_from_steps_not_a_wrong_stored_duration():
+    # A cascade-adjusted workout can carry duration_s = 300 over 36 min of steps.
+    p = build_payload({"title": "Long run", "duration_s": 300, "steps": LONG,
+                       "kind": "LONG", "hr_mode": MODE, "hr": HR})
+    assert p["estimatedDurationInSecs"] == 2160 and "about 36 min" in p["description"]
     assert "Run until 148" in p["description"] and "stop running at 17 min" in p["description"]
 
 

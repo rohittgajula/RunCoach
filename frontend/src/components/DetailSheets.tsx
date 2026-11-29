@@ -145,7 +145,7 @@ export function WorkoutSheet({ workout, onClose }: { workout: Workout | null; on
               <StepsList steps={w.steps} />
             </section>
           ) : w.hr_mode ? (
-            <HrModeCard mode={w.hr_mode} totalS={w.duration_s} />
+            <HrModeCard mode={w.hr_mode} />
           ) : (
             <StepsList steps={w.steps} />
           )}

@@ -201,6 +201,8 @@ export type Compliance = { score: number; checks: ComplianceCheck[]; mode?: 'hea
 
 /** Run until HR >= run_to, walk until HR <= walk_to, `reps` times at most. */
 export type HrModeShape = {
+  /** Sum of the planned steps (the stored duration can disagree). */
+  total_s: number
   warm_s: number; cool_s: number; run_s: number; run_cap_s: number
   reps: number; run_to: number; walk_to: number
 }

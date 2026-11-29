@@ -200,7 +200,9 @@ HR_MODE_LAG_BPM = 3        # wrist HR lags; a peak this far over the top still c
 
 
 def _hr_duration(planned: dict, actual: dict) -> dict | None:
-    want, got = planned.get("duration_s") or 0, actual.get("duration_s") or 0
+    # The steps' sum, not the stored duration_s (which can disagree with its steps).
+    want = sum(s.get("duration_s") or 0 for s in planned.get("steps") or []) or planned.get("duration_s") or 0
+    got = actual.get("duration_s") or 0
     if want <= 0:
         return None
     ratio = got / want

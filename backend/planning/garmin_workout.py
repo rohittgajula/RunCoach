@@ -218,6 +218,8 @@ def hr_mode_plan(steps: list[dict], run_to: int, walk_to: int) -> dict | None:
     run_s = sum(s["duration_s"] for s in steps if s.get("intensity") != "walk")
     cap = int(run_s * HR_MODE_RUN_CAP)
     return {
+        # From the steps, never workout.duration_s: the steps are the truth.
+        "total_s": sum(s["duration_s"] for s in steps),
         "warm_s": sum(s["duration_s"] for s in steps[:first]),
         "cool_s": sum(s["duration_s"] for s in steps[last + 1:]),
         "run_s": run_s, "run_cap_s": cap,
@@ -305,8 +307,8 @@ def build_payload(workout: dict) -> dict:
                              hr_mode["run_to"], hr_mode["walk_to"])
         if shape:
             # The repeats are open-ended on the watch; the plan's own length is the estimate.
-            payload["estimatedDurationInSecs"] = int(workout.get("duration_s") or 0) or payload["estimatedDurationInSecs"]
-            description = hr_mode_text(shape, int(workout.get("duration_s") or 0))
+            payload["estimatedDurationInSecs"] = shape["total_s"]
+            description = hr_mode_text(shape, shape["total_s"])
     if description:
         payload["description"] = description[:500]
     return payload
