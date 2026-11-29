@@ -186,3 +186,26 @@ def test_per_day_choice_survives_a_rebuilt_plan(athlete):
                            kind="RUN_WALK", title="z", duration_s=600, load=1, steps=LONG)]
     assert carry_run_modes(athlete, rows) == 1
     assert [r.run_mode for r in rows] == ["hr", "", ""]   # intervals can't run by HR
+
+
+@pytest.mark.django_db
+def test_choice_changed_after_proposal_survives_acceptance(athlete):
+    """Proposal built (carrying nothing), then he switches days on the active plan,
+    then accepts: the new plan has his latest choices, including a switch back."""
+    from apps.planning.models import TrainingPlan
+    from apps.planning.plan_store import accept_plan
+
+    hr_day, back_day, hard_day = tomorrow(athlete, 2), tomorrow(athlete, 3), tomorrow(athlete, 4)
+    for day in (hr_day, back_day, hard_day):
+        make_workout(athlete, day, kind="RUN_WALK", steps=LONG)
+    proposal = TrainingPlan.objects.create(athlete=athlete, name="Rebuilt", status="proposed",
+                                           generator_version="g1")
+    mk = lambda day, kind, mode="": PlannedWorkout.objects.create(  # noqa: E731
+        athlete=athlete, plan=proposal, date=day, kind=kind, title="x", duration_s=600,
+        load=1, steps=LONG, run_mode=mode)
+    new_hr, new_back, new_hard = mk(hr_day, "LONG"), mk(back_day, "EASY", "hr"), mk(hard_day, "INTERVALS")
+    # After the proposal: hr_day → HR, back_day reset to default, hard_day → HR (new one is intervals).
+    PlannedWorkout.objects.filter(plan__status="active", date__in=[hr_day, hard_day]).update(run_mode="hr")
+    accept_plan(proposal)
+    modes = dict(PlannedWorkout.objects.filter(plan=proposal).values_list("pk", "run_mode"))
+    assert (modes[new_hr.pk], modes[new_back.pk], modes[new_hard.pk]) == ("hr", "", "")

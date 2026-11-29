@@ -347,6 +347,12 @@ def accept_plan(plan: TrainingPlan) -> TrainingPlan:
     for previous in TrainingPlan.objects.select_for_update().filter(
         athlete=athlete, status=TrainingPlan.Status.ACTIVE
     ):
+        # Time / heart-rate choices made on the active plan after this proposal was
+        # built win over the ones carried when it was generated.
+        from .run_mode import sync_run_modes_on_accept
+
+        sync_run_modes_on_accept(previous, plan, today)
+
         # A session the athlete added themselves is not the old coach's work to
         # throw away. It moves to the new plan instead of being deleted, and
         # keeps its place on the calendar and on the watch.
