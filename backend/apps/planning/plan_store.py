@@ -316,6 +316,10 @@ def propose_plan(
                 target_zone=spec.target_zone,
                 fueling=fueling_for(spec.kind, spec.duration_s, weight).as_dict(),
             ))
+    # Per-day "by heart rate / by time" choices survive a rebuilt plan (matched by date).
+    from .run_mode import carry_run_modes
+
+    carry_run_modes(athlete, rows)
     PlannedWorkout.objects.bulk_create(rows)
     return plan
 
@@ -728,6 +732,10 @@ def _persist_practice(athlete, plan, generated, baseline, start, horizon_end,
                 target_zone=spec.target_zone,
                 fueling=fueling_for(spec.kind, spec.duration_s, weight).as_dict(),
             ))
+    # Per-day "by heart rate / by time" choices survive a rebuilt plan (matched by date).
+    from .run_mode import carry_run_modes
+
+    carry_run_modes(athlete, rows)
     PlannedWorkout.objects.bulk_create(rows)
     return plan
 

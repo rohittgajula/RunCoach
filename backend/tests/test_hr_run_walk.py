@@ -164,3 +164,25 @@ def test_week_switch_only_touches_upcoming_easy_sessions(api, athlete):
 def test_cannot_switch_a_hard_or_past_session(api, athlete):
     hard = make_workout(athlete, tomorrow(athlete), kind="INTERVALS", steps=LONG)
     assert api.post(f"/api/workouts/{hard.pk}/run-mode/", {"mode": "hr"}, format="json").status_code == 400
+
+
+@pytest.mark.django_db
+def test_per_day_choice_survives_a_rebuilt_plan(athlete):
+    from apps.planning.models import TrainingPlan
+    from apps.planning.run_mode import carry_run_modes
+
+    hr_day, time_day = tomorrow(athlete, 2), tomorrow(athlete, 4)
+    for day, mode in ((hr_day, "hr"), (time_day, "time")):
+        w = make_workout(athlete, day, kind="RUN_WALK", steps=LONG)
+        w.run_mode = mode
+        w.save()
+    new_plan = TrainingPlan.objects.create(athlete=athlete, name="Rebuilt", status="proposed",
+                                           generator_version="g1")
+    rows = [PlannedWorkout(athlete=athlete, plan=new_plan, date=hr_day, kind="LONG", title="x",
+                           duration_s=600, load=1, steps=LONG),
+            PlannedWorkout(athlete=athlete, plan=new_plan, date=time_day, kind="INTERVALS",
+                           title="y", duration_s=600, load=1, steps=LONG),
+            PlannedWorkout(athlete=athlete, plan=new_plan, date=tomorrow(athlete, 5),
+                           kind="RUN_WALK", title="z", duration_s=600, load=1, steps=LONG)]
+    assert carry_run_modes(athlete, rows) == 1
+    assert [r.run_mode for r in rows] == ["hr", "", ""]   # intervals can't run by HR

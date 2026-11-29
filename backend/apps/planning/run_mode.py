@@ -31,3 +31,21 @@ def workout_hr_mode(workout) -> dict | None:
 def can_switch(workout, today) -> bool:
     return (workout.kind in HR_MODE_KINDS and workout.status == "planned"
             and workout.date >= today)
+
+
+def carry_run_modes(athlete, rows) -> int:
+    """A rebuilt plan keeps his per-day choices: a new (unsaved) row on a date where
+    the active plan had a switched session takes that session's run_mode, when the new
+    session can run by heart rate. Returns how many carried over."""
+    from .models import PlannedWorkout
+
+    chosen = dict(PlannedWorkout.objects.filter(
+        athlete=athlete, plan__status="active", status=PlannedWorkout.Status.PLANNED,
+        kind__in=HR_MODE_KINDS).exclude(run_mode="").values_list("date", "run_mode"))
+    carried = 0
+    for row in rows:
+        mode = chosen.get(row.date)
+        if mode and row.kind in HR_MODE_KINDS and not row.run_mode:
+            row.run_mode = mode
+            carried += 1
+    return carried
