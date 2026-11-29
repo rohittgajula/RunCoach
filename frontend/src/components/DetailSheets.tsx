@@ -16,6 +16,7 @@ import { PhasePill } from './PhasePill'
 import { Loading } from './States'
 import { StepsList } from './StepsList'
 import { WeatherBlock } from './weather/WeatherBlock'
+import { RunBlocks } from './activity/RunBlocks'
 import { WorkoutBar } from './WorkoutBar'
 import { RunMapSection } from './map/RunMapSection'
 import { RunShareButton } from './share/RunShareButton'
@@ -299,6 +300,9 @@ export function ActivitySheet({ activity, onClose }: { activity: ActivityCard | 
             <div className="stat"><span className="stat-label">Duration</span><span className="stat-value">{dur(a.duration_s)}</span></div>
             <div className="stat"><span className="stat-label">Distance</span><span className="stat-value">{km(a.distance_m)}</span></div>
             <div className="stat"><span className="stat-label">Load</span><span className="stat-value">{Math.round(a.load)}</span></div>
+            {detail.data?.metrics?.avg_run_hr != null && (
+              <div className="stat"><span className="stat-label">Running HR</span><span className="stat-value">{detail.data.metrics.avg_run_hr}<small> bpm</small></span></div>
+            )}
           </div>
           {/run/i.test(a.sport) && <RecoveryButton activityId={a.id} />}
 
@@ -345,12 +349,17 @@ export function ActivitySheet({ activity, onClose }: { activity: ActivityCard | 
                 <h3>Heart rate</h3>
                 <div className="stat-row">
                   <div className="stat"><span className="stat-label">Average</span><span className="stat-value">{detail.data.avg_hr ?? '--'}<small> bpm</small></span></div>
+                  {detail.data.metrics?.avg_run_hr != null && (
+                    <div className="stat"><span className="stat-label">While running</span><span className="stat-value">{detail.data.metrics.avg_run_hr}<small> bpm</small></span></div>
+                  )}
                   <div className="stat"><span className="stat-label">Max</span><span className="stat-value">{detail.data.max_hr ?? '--'}<small> bpm</small></span></div>
                   {detail.data.metrics?.hr_drift_percent != null && (
                     <div className="stat"><span className="stat-label">Drift</span><span className="stat-value">{detail.data.metrics.hr_drift_percent.toFixed(1)}%</span></div>
                   )}
                 </div>
+                <p className="muted small">Average includes the walks. "While running" is the running parts only.</p>
               </section>
+              <RunBlocks segments={segments} avgRunHr={detail.data.metrics?.avg_run_hr ?? null} />
               {segments.length > 0 && (
                 <section className="detail-section">
                   <h3>Splits</h3>

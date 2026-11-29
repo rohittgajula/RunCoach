@@ -1,0 +1,14 @@
+/* Run sheet → Run blocks: start → end HR per running block. */
+.rb-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.rb-row { display: grid; gap: 6px; }
+.rb-head { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; font-size: 14px; }
+.rb-rec { font-size: 12px; }
+.rb-hr { display: grid; grid-template-columns: 2.4em minmax(0, 1fr) 2.4em; gap: 0 8px; align-items: center; font-size: 14px; }
+.rb-from { text-align: right; color: var(--muted); }
+.rb-to { font-weight: 700; }
+.rb-to.bad { color: var(--bad); }
+.rb-track { position: relative; height: 8px; border-radius: 999px; background: var(--line); }
+.rb-fill { position: absolute; top: 0; bottom: 0; border-radius: 999px; background: var(--fuel); min-width: 4px; }
+.rb-fill.is-over { background: var(--bad); }
+.rb-cap { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--fg); opacity: .55; }
+.rb-meta { grid-column: 2 / 4; font-size: 12px; }

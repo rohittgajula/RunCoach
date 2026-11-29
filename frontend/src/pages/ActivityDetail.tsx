@@ -21,6 +21,7 @@ import { PageHeader } from '../components/PageHeader'
 import { ErrorState, Loading, Skeleton } from '../components/States'
 import { BlockStrip, RunChart, clock, type Block, type SeriesPoint } from '../components/activity/RunChart'
 import { RunMapSection } from '../components/map/RunMapSection'
+import { RunBlocks } from '../components/activity/RunBlocks'
 import { RunShareButton } from '../components/share/RunShareButton'
 
 type Metrics = {
@@ -174,6 +175,9 @@ export default function ActivityDetail() {
                     note="The number that decides race day" />
               <Stat label="Run time" value={dur(m!.run_duration_s)}
                     note={`${dur(m!.walk_duration_s)} walking`} />
+              <Stat label="HR while running"
+                    value={m!.avg_run_hr ? `${m!.avg_run_hr} bpm` : '—'}
+                    note={a.avg_hr ? `${a.avg_hr} bpm with the walks` : undefined} />
               <Stat label="Run fraction" value={`${Math.round(m!.run_fraction * 100)}%`}
                     note="Of the time you were out" />
               <Stat label="Walk pace"
@@ -186,6 +190,10 @@ export default function ActivityDetail() {
                     value={m!.hr_drift_percent != null ? `${m!.hr_drift_percent.toFixed(1)}%` : '—'}
                     note="Rising HR at steady effort means fatigue" />
             </div>
+          </section>
+
+          <section className="card">
+            <RunBlocks segments={blocks as never} avgRunHr={m!.avg_run_hr} page />
           </section>
 
           <section className="card">

@@ -10,6 +10,8 @@ class SegmentSerializer(serializers.ModelSerializer):
             "index", "kind", "start_offset_s", "duration_s", "distance_m",
             "avg_pace_s_per_km", "avg_cadence_spm",
             "hr_avg", "hr_max", "hr_recovery_60s", "hr_overshoot_bpm",
+            # Shown per run block: where HR started and where it ended.
+            "hr_start", "hr_end",
         ]
 
 

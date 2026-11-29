@@ -248,6 +248,12 @@ export type ActivityDetail = {
     distance_m: number
     avg_pace_s_per_km: number | null
     hr_avg: number | null
+    hr_max?: number | null
+    /** Median of the block's first / last few seconds. */
+    hr_start?: number | null
+    hr_end?: number | null
+    /** How far HR fell in the first 60 s after the block (walk recovery). */
+    hr_recovery_60s?: number | null
   }>
   /** R6 §3 — every run carries the actual block + review; linked ones also compliance. */
   actual?: WorkoutActual | null
