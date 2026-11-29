@@ -68,6 +68,28 @@ export function HeartRateSettings({ draft, set, errors }: { draft: Draft; set: S
           </div>
         </>
       )}
+
+      <Toggle
+        label="Run by heart rate"
+        hint="No fixed run and walk times. Run until your heart rate reaches your easy top (or you feel tired), walk until it comes back down, repeat. Your watch switches you."
+        on={draft.run_by_hr}
+        onChange={(v) => set('run_by_hr', v)}
+      />
+      {draft.run_by_hr && (
+        <>
+          <div className="grid-2">
+            <Field label="Walk at (bpm)" hint="Your easy top" error={errors.hr_easy_max}>
+              <input inputMode="numeric" value={draft.hr_easy_max} onChange={(e) => set('hr_easy_max', e.target.value)} />
+            </Field>
+            <Field label="Run again at (bpm)" error={errors.hr_walk_resume}>
+              <input inputMode="numeric" value={draft.hr_walk_resume} onChange={(e) => set('hr_walk_resume', e.target.value)} />
+            </Field>
+          </div>
+          <p className="muted small">
+            The plan's minutes don't change. On the watch, easy, long and run/walk sessions become "run until {draft.hr_easy_max || '—'}, walk until {draft.hr_walk_resume || '—'}", repeated. Stop running once you reach the plan's running time + 20%, even if you feel fine: legs and shins adapt more slowly than heart and lungs. The score checks that cap, that you walked at the top, and that you recovered on the walks.
+          </p>
+        </>
+      )}
     </div>
   )
 }

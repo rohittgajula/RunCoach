@@ -52,10 +52,27 @@ def _garmin_source(workout: PlannedWorkout) -> dict:
         # R16: the athlete's own notes ride along (only when there are some, so a
         # generated workout's payload — and hash — is unchanged).
         description = f"{description}\n\nNotes: {workout.notes.strip()}".strip()
-    return {"title": workout.title, "duration_s": workout.duration_s,
-            "steps": workout.steps or [], "description": description,
-            "hr": {"resting_hr": athlete.resting_hr, "hr_easy_min": athlete.hr_easy_min,
-                   "hr_easy_max": athlete.hr_easy_max, "hr_ceiling": athlete.hr_ceiling}}
+    source = {"title": workout.title, "duration_s": workout.duration_s,
+              "steps": workout.steps or [], "description": description,
+              "hr": {"resting_hr": athlete.resting_hr, "hr_easy_min": athlete.hr_easy_min,
+                     "hr_easy_max": athlete.hr_easy_max, "hr_ceiling": athlete.hr_ceiling}}
+    # Heart-rate run/walk: only added when on, so every other payload (and its hash)
+    # stays byte-for-byte what it was.
+    mode = athlete.hr_mode()
+    if mode:
+        source.update(kind=workout.kind, hr_mode=mode)
+    return source
+
+
+def _hr_mode_json(workout: PlannedWorkout) -> dict | None:
+    """The heart-rate run/walk shape this session goes to the watch as, or None."""
+    from planning.garmin_workout import HR_MODE_KINDS, hr_mode_plan
+
+    mode = workout.athlete.hr_mode()
+    if not mode or workout.kind not in HR_MODE_KINDS:
+        return None
+    return hr_mode_plan([s for s in workout.steps or [] if (s.get("duration_s") or 0) > 0],
+                        mode["run_to"], mode["walk_to"])
 
 
 def workout_json(workout: PlannedWorkout, guard_inputs: dict | None = None) -> dict:
@@ -83,6 +100,8 @@ def workout_json(workout: PlannedWorkout, guard_inputs: dict | None = None) -> d
         # R7 §3: easy-day guard (null for kinds it does not apply to).
         "guard": easy_guard(workout.kind, **(guard_inputs or guard_base(workout.athlete)))
         if workout.kind in GUARD_KINDS else None,
+        # Heart-rate run/walk: how this session goes to the watch, when he runs by HR.
+        "hr_mode": _hr_mode_json(workout),
         # R7 §1: morning check-in applied.
         "adjusted_by": workout.adjusted_by or None,
         "original_steps": workout.original_steps,

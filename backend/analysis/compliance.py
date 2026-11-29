@@ -190,7 +190,86 @@ def time_above(samples, cap: int | None) -> tuple[int, int] | None:
     return round(above), round(total)
 
 
-def evaluate(planned: dict, actual: dict, hr_ceiling: int | None = None) -> dict:
+# --- Heart-rate run/walk -----------------------------------------------------------
+# He runs until HR reaches run_to and walks until it falls to walk_to, so block lengths
+# are his body's call, not the plan's. What still matters: the session's length (loose:
+# the walk to and from the start is in the watch's time), not running more than the cap,
+# staying under run_to, and actually recovering on the walks.
+HR_MODE_RUN_CAP = 1.2
+HR_MODE_LAG_BPM = 3        # wrist HR lags; a peak this far over the top still counts
+
+
+def _hr_duration(planned: dict, actual: dict) -> dict | None:
+    want, got = planned.get("duration_s") or 0, actual.get("duration_s") or 0
+    if want <= 0:
+        return None
+    ratio = got / want
+    status = _ratio_status(ratio, hit=(0.8, 1.4), close=(0.6, 1.7))
+    note = ("About as long as planned (walking to the start counts)." if status == "hit"
+            else "Shorter than planned." if ratio < 1 else "Much longer than planned.")
+    return _check("duration", "Session time", status, _clock(want), _clock(got), note)
+
+
+def _run_cap(planned: dict, actual: dict) -> dict | None:
+    want = sum(s.get("duration_s") or 0 for s in planned.get("steps") or []
+               if s.get("intensity") != "walk")
+    if want <= 0:
+        return None
+    cap = want * HR_MODE_RUN_CAP
+    got = actual.get("run_duration_s") or 0
+    if got <= cap:
+        status = "hit" if got >= want * 0.5 else "close"
+        note = ("Running time under the cap." if status == "hit"
+                else "Less than half the planned running; fine on a tired day.")
+    else:
+        status = "close" if got <= want * 1.45 else "missed"
+        note = ("Ran past the cap. Heart rate was fine, but legs and shins adapt more slowly "
+                "than heart and lungs, so stop running at the cap.")
+    return _check("run_cap", "Running time (cap)", status, f"≤ {_clock(cap)}", _clock(got), note)
+
+
+def _hr_top(actual: dict, run_to: int) -> dict | None:
+    blocks = [b for b in actual.get("run_blocks") or [] if b.get("hr_max")]
+    if not blocks:
+        return None
+    over = [b for b in blocks if b["hr_max"] > run_to + HR_MODE_LAG_BPM]
+    status = "hit" if not over else "close" if len(over) <= max(1, len(blocks) // 3) else "missed"
+    peak = max(b["hr_max"] for b in blocks)
+    note = ("You walked when your heart rate reached the top." if not over
+            else f"{len(over)} of {len(blocks)} run blocks went past {run_to} — walk as soon as you reach it.")
+    return _check("hr_top", f"Walked at {run_to}", status, f"≤ {run_to} bpm", f"{peak} bpm", note)
+
+
+def _walk_recovery(actual: dict, walk_to: int) -> dict | None:
+    """Walks between run blocks: did HR come back down before running again?"""
+    walks = [w for w in actual.get("walk_blocks") or [] if w.get("between") and w.get("hr_end")]
+    if not walks:
+        return None
+    ok = [w for w in walks if w["hr_end"] <= walk_to + 5]
+    share = len(ok) / len(walks)
+    status = "hit" if share >= 0.75 else "close" if share >= 0.5 else "missed"
+    note = (f"{len(ok)} of {len(walks)} walks brought your heart rate down to about {walk_to}."
+            + ("" if status == "hit" else " Walk a little longer before running again."))
+    return _check("walk_recovery", f"Recovered to {walk_to}", status, f"≤ {walk_to} bpm",
+                  f"{len(ok)}/{len(walks)}", note)
+
+
+def evaluate(planned: dict, actual: dict, hr_ceiling: int | None = None,
+             hr_mode: dict | None = None) -> dict:
+    """`hr_mode` ({run_to, walk_to}) scores an easy / long / run-walk session that was
+    run by heart rate: no checks on block lengths, a running cap instead of a target."""
+    if hr_mode and planned.get("kind") in EASY_KINDS - {"WALK"}:
+        checks = [c for c in (
+            _hr_duration(planned, actual),
+            _run_cap(planned, actual),
+            _hr_top(actual, hr_mode["run_to"]),
+            _walk_recovery(actual, hr_mode["walk_to"]),
+            _easy_effort(planned, actual),
+            _effort(planned, actual),
+        ) if c is not None]
+        score = (round(sum(STATUS_POINTS[c["status"]] for c in checks) / len(checks))
+                 if checks else None)
+        return {"score": score, "checks": checks, "mode": "heart_rate"}
     checks = [c for c in (
         _duration(planned, actual),
         _run_time(planned, actual),

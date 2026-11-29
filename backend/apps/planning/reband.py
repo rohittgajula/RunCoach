@@ -48,9 +48,11 @@ def reband_steps(steps: list[dict], bands, *, eased: bool = False) -> tuple[list
 
 
 @transaction.atomic
-def reband_future_workouts(athlete) -> dict:
+def reband_future_workouts(athlete, *, resync_all: bool = False) -> dict:
     """{updated, watch_updated}: how many future workouts got new HR targets, and how
-    many of those were queued to be re-sent to the watch."""
+    many were queued to be re-sent to the watch. `resync_all`: the heart-rate run/walk
+    mode changed, so every future workout's watch copy is out of date even when its
+    stored steps are not (the payload is built from the mode at send time)."""
     from .plan_store import bands_for
 
     bands = bands_for(athlete)
@@ -63,5 +65,6 @@ def reband_future_workouts(athlete) -> dict:
             row.steps = steps
             row.save(update_fields=["steps"])
             changed_ids.append(row.pk)
-    watch = resync_on_garmin(athlete, changed_ids) if changed_ids else 0
+    ids = [row.pk for row in rows] if resync_all else changed_ids
+    watch = resync_on_garmin(athlete, ids) if ids else 0
     return {"updated": len(changed_ids), "watch_updated": watch}

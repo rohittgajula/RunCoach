@@ -17,6 +17,7 @@ import { Loading } from './States'
 import { StepsList } from './StepsList'
 import { WeatherBlock } from './weather/WeatherBlock'
 import { RunBlocks } from './activity/RunBlocks'
+import { HrModeCard } from './plan/HrModeCard'
 import { WorkoutBar } from './WorkoutBar'
 import { RunMapSection } from './map/RunMapSection'
 import { RunShareButton } from './share/RunShareButton'
@@ -111,7 +112,7 @@ export function WorkoutSheet({ workout, onClose }: { workout: Workout | null; on
             </>
           ) : (
             <>
-              <WorkoutBar steps={w.steps} height={72} />
+              {!w.hr_mode && <WorkoutBar steps={w.steps} height={72} />}
               <div className="stat-row">
                 <div className="stat"><span className="stat-label">Duration</span><span className="stat-value">{dur(w.duration_s)}</span></div>
                 {/* The session says how long it is; this says how far it goes.
@@ -143,6 +144,8 @@ export function WorkoutSheet({ workout, onClose }: { workout: Workout | null; on
               <h3>Planned steps</h3>
               <StepsList steps={w.steps} />
             </section>
+          ) : w.hr_mode ? (
+            <HrModeCard mode={w.hr_mode} totalS={w.duration_s} />
           ) : (
             <StepsList steps={w.steps} />
           )}
@@ -153,7 +156,7 @@ export function WorkoutSheet({ workout, onClose }: { workout: Workout | null; on
               <p>{w.purpose}</p>
             </section>
           )}
-          {w.description && w.description !== w.purpose && (
+          {w.description && w.description !== w.purpose && !(w.hr_mode && !done) && (
             <section className="detail-section">
               <h3>How</h3>
               <p>{w.description}</p>

@@ -26,6 +26,9 @@ export function ComplianceCard({ compliance }: { compliance: Compliance }) {
           <p className="muted small">
             {hits} of {compliance.checks.length} checks hit
           </p>
+          {compliance.mode === 'heart_rate' && (
+            <p className="muted small">Scored as a heart-rate run/walk: block lengths don't count.</p>
+          )}
         </div>
       </div>
       <ul className="checks">

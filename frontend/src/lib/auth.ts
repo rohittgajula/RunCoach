@@ -193,6 +193,9 @@ export type Athlete = {
   /** Own easy-run range on: hr_easy_min/max are the easy target, hr_ceiling = walk. */
   hr_easy_custom?: boolean
   zones_source?: ZonesSource
+  /** Heart-rate run/walk: run until hr_easy_max, walk until hr_walk_resume. */
+  run_by_hr?: boolean
+  hr_walk_resume?: number
   run_cadence_threshold: number
   available_days: Record<string, boolean>
   long_run_day: number

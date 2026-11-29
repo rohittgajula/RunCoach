@@ -1,0 +1,111 @@
+"""Heart-rate run/walk: run until HR reaches the easy top, walk until it falls back,
+repeat. The plan's minutes stay; on the watch they become HR-ended steps and a cap."""
+
+import datetime as dt
+
+import pytest
+
+from analysis.compliance import evaluate
+from apps.planning.models import PlannedWorkout
+from planning.garmin_workout import build_payload, hr_mode_plan, payload_hash
+from tests.r7_helpers import make_workout, tomorrow
+
+# 29 Nov "Long run 36m": walk 5, run 5, walk 6, run 4:30, walk 6, run 4:30, walk 5.
+LONG = [
+    {"kind": "warmup", "duration_s": 300, "intensity": "walk", "label": "Walk warm-up"},
+    {"kind": "run", "duration_s": 300, "intensity": "easy", "label": "Run 5:00", "hr_min": 130, "hr_max": 145},
+    {"kind": "walk", "duration_s": 360, "intensity": "walk", "label": "Walk 6:00"},
+    {"kind": "run", "duration_s": 270, "intensity": "easy", "label": "Run 4:30", "hr_min": 130, "hr_max": 145},
+    {"kind": "walk", "duration_s": 360, "intensity": "walk", "label": "Walk 6:00"},
+    {"kind": "run", "duration_s": 270, "intensity": "easy", "label": "Run 4:30", "hr_min": 130, "hr_max": 145},
+    {"kind": "cooldown", "duration_s": 300, "intensity": "walk", "label": "Walk cool-down"},
+]
+MODE = {"run_to": 148, "walk_to": 125}
+HR = {"resting_hr": 61, "hr_easy_min": 135, "hr_easy_max": 148, "hr_ceiling": 155}
+
+
+def test_shape_keeps_warm_cool_and_caps_running():
+    shape = hr_mode_plan(LONG, 148, 125)
+    assert shape == {"warm_s": 300, "cool_s": 300, "run_s": 840, "run_cap_s": 1008,
+                     "reps": 5, "run_to": 148, "walk_to": 125}
+
+
+def test_payload_runs_until_and_walks_until_heart_rate():
+    p = build_payload({"title": "Long run 36m", "duration_s": 2160, "steps": LONG,
+                       "kind": "LONG", "hr_mode": MODE, "hr": HR})
+    steps = p["workoutSegments"][0]["workoutSteps"]
+    assert [s["type"] for s in steps] == ["ExecutableStepDTO", "RepeatGroupDTO", "ExecutableStepDTO"]
+    group = steps[1]
+    assert group["numberOfIterations"] == 5
+    run, walk = group["workoutSteps"]
+    assert run["endCondition"]["conditionTypeKey"] == "heart.rate"
+    assert (run["endConditionValue"], run["endConditionCompare"]) == (148.0, "gt")
+    assert (walk["endConditionValue"], walk["endConditionCompare"]) == (125.0, "lt")
+    assert (run["targetValueOne"], run["targetValueTwo"]) == (135.0, 148.0)
+    assert steps[0]["endCondition"]["conditionTypeKey"] == "time"
+    assert p["estimatedDurationInSecs"] == 2160
+    assert "Run until 148" in p["description"] and "stop running at 17 min" in p["description"]
+
+
+def test_without_mode_payload_is_unchanged():
+    base = {"title": "Long run 36m", "duration_s": 2160, "steps": LONG, "hr": HR}
+    assert payload_hash(build_payload(base), "2026-11-29") == payload_hash(
+        build_payload({**base, "kind": "LONG"}), "2026-11-29")
+    assert "endConditionCompare" not in str(build_payload(base))
+
+
+def test_intervals_and_edited_steps_stay_on_time():
+    edited = [dict(LONG[1], target="hr")]
+    assert hr_mode_plan(edited, 148, 125) is None
+    p = build_payload({"title": "x", "duration_s": 600, "steps": LONG, "kind": "INTERVALS",
+                       "hr_mode": MODE, "hr": HR})
+    assert "endConditionCompare" not in str(p)
+
+
+# 29 Nov as run: 46 min, 25 min running, peaks 139/142/151/148, walks back to ~114-128.
+ACTUAL = {
+    "duration_s": 2747, "run_duration_s": 1506, "longest_run_s": 558, "time_in_zone": None,
+    "run_blocks": [{"duration_s": 300, "hr_max": 139}, {"duration_s": 264, "hr_max": 142},
+                   {"duration_s": 558, "hr_max": 151}, {"duration_s": 378, "hr_max": 148}],
+    "walk_blocks": [{"between": False, "hr_end": 108}, {"between": True, "hr_end": 114},
+                    {"between": True, "hr_end": 117}, {"between": True, "hr_end": 128},
+                    {"between": False, "hr_end": 125}],
+}
+PLANNED = {"kind": "LONG", "duration_s": 2160, "target_zone": "Z2", "steps": LONG}
+
+
+def test_score_in_heart_rate_mode_is_about_cap_top_and_recovery():
+    result = evaluate(PLANNED, ACTUAL, 155, hr_mode=MODE)
+    by = {c["key"]: c["status"] for c in result["checks"]}
+    assert result["mode"] == "heart_rate"
+    assert by == {"duration": "hit", "run_cap": "missed", "hr_top": "hit", "walk_recovery": "hit"}
+    assert "continuous_block" not in by and "run_time" not in by
+
+
+def test_time_mode_score_unchanged():
+    by = {c["key"] for c in evaluate(PLANNED, ACTUAL, 155)["checks"]}
+    assert "run_time" in by and "continuous_block" in by
+
+
+@pytest.mark.django_db
+def test_setting_turns_it_on_and_resyncs(api, athlete):
+    athlete.hr_easy_max = 148
+    athlete.hr_easy_min, athlete.hr_ceiling = 135, 155
+    athlete.save()
+    w = make_workout(athlete, tomorrow(athlete), kind="LONG", steps=LONG)
+    assert api.get(f"/api/workouts/{w.pk}/").json().get("hr_mode") is None
+    r = api.patch("/api/athlete/", {"run_by_hr": True, "hr_walk_resume": 125}, format="json")
+    assert r.status_code == 200, r.content
+    body = api.get(f"/api/workouts/{w.pk}/").json()
+    assert body["hr_mode"]["reps"] == 5 and body["hr_mode"]["run_to"] == 148
+    # The plan's minutes are unchanged (only the HR targets follow the new settings).
+    stored = PlannedWorkout.objects.get(pk=w.pk).steps
+    assert [(s["kind"], s["duration_s"]) for s in stored] == [(s["kind"], s["duration_s"]) for s in LONG]
+
+
+@pytest.mark.django_db
+def test_resume_must_sit_well_below_the_top(api, athlete):
+    athlete.hr_easy_max = 148
+    athlete.save()
+    r = api.patch("/api/athlete/", {"run_by_hr": True, "hr_walk_resume": 145}, format="json")
+    assert r.status_code == 400 and "hr_walk_resume" in r.json()

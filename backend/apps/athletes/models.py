@@ -133,6 +133,11 @@ class Athlete(models.Model):
     # target for every easy, long and run/walk running step (instead of zone 2), and
     # hr_ceiling is where they walk. Off: zone 2 decides, as before.
     hr_easy_custom = models.BooleanField(default=False)
+    # Heart-rate run/walk: easy, long and run/walk sessions go to the watch as "run until
+    # HR reaches hr_easy_max, walk until it falls to hr_walk_resume", repeated, instead
+    # of fixed time blocks. The plan's minutes are unchanged; they become a running cap.
+    run_by_hr = models.BooleanField(default=False)
+    hr_walk_resume = models.PositiveSmallIntegerField(default=125)
 
     lt_hr = models.PositiveSmallIntegerField(null=True, blank=True)
     lt_pace_s = models.PositiveSmallIntegerField(null=True, blank=True,
@@ -350,6 +355,12 @@ class Athlete(models.Model):
             if lt is not None:
                 return lt
         return reserve
+
+    def hr_mode(self) -> dict | None:
+        """{run_to, walk_to} when he runs by heart rate, else None."""
+        if not self.run_by_hr:
+            return None
+        return {"run_to": self.hr_easy_max, "walk_to": self.hr_walk_resume}
 
     def easy_hr_band(self, zones=None) -> tuple[int, int] | None:
         """(low, high) bpm for easy running: the athlete's own range when they set one,

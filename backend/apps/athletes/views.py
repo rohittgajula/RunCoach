@@ -208,7 +208,7 @@ class MeView(APIView):
 
 #: Profile fields that change the HR targets inside planned workouts.
 HR_SETTING_FIELDS = ("hr_easy_custom", "hr_easy_min", "hr_easy_max", "hr_ceiling",
-                     "zones_source", "max_hr", "resting_hr")
+                     "zones_source", "max_hr", "resting_hr", "run_by_hr", "hr_walk_resume")
 
 #: The subset that changes the zones themselves (not just the easy-run range).
 ZONE_FIELDS = ("zones_source", "max_hr", "resting_hr")
@@ -260,6 +260,7 @@ class AthleteDetailView(generics.RetrieveUpdateAPIView):
 
         settings_before = {k: _column(athlete, k) for k in SETTING_KEYS}
         hr_before = tuple(getattr(athlete, k) for k in HR_SETTING_FIELDS)
+        mode_before = athlete.hr_mode()
         zones_before = tuple(getattr(athlete, k) for k in ZONE_FIELDS)
         rebanded = None
         with transaction.atomic():
@@ -283,7 +284,8 @@ class AthleteDetailView(generics.RetrieveUpdateAPIView):
             if tuple(getattr(athlete, k) for k in HR_SETTING_FIELDS) != hr_before:
                 from apps.planning.reband import reband_future_workouts
 
-                rebanded = reband_future_workouts(athlete)
+                rebanded = reband_future_workouts(
+                    athlete, resync_all=athlete.hr_mode() != mode_before)
             # Zones themselves moved: recount time-in-zone on past runs so history
             # is measured with the same zones as today.
             if tuple(getattr(athlete, k) for k in ZONE_FIELDS) != zones_before:

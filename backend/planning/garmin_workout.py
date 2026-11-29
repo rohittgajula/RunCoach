@@ -52,6 +52,11 @@ KIND_TO_STEP = {"warmup": "warmup", "cooldown": "cooldown", "run": "interval",
 
 TIME = {"conditionTypeId": 2, "conditionTypeKey": "time", "displayOrder": 2,
         "displayable": True}
+# A step that ends when heart rate crosses a value (Garmin condition type 6, listed by
+# /workout-service/workout/types). endConditionCompare "gt" = ends when HR rises above
+# the value, "lt" = when it falls below it.
+HEART_RATE_END = {"conditionTypeId": 6, "conditionTypeKey": "heart.rate", "displayOrder": 6,
+                  "displayable": True}
 ITERATIONS = {"conditionTypeId": 7, "conditionTypeKey": "iterations", "displayOrder": 7,
               "displayable": False}
 NO_TARGET = {"workoutTargetTypeId": 1, "workoutTargetTypeKey": "no.target",
@@ -168,6 +173,11 @@ def _executable(step: dict, order: int, child_id: int | None,
         "endConditionValue": float(step["duration_s"]),
         "targetType": dict(NO_TARGET),
     }
+    if step.get("end_hr_above") or step.get("end_hr_below"):
+        above = step.get("end_hr_above")
+        out["endCondition"] = dict(HEART_RATE_END)
+        out["endConditionValue"] = float(above or step["end_hr_below"])
+        out["endConditionCompare"] = "gt" if above else "lt"
     if child_id is not None:
         out["childStepId"] = child_id
     speeds = pace_speeds(step)
@@ -184,9 +194,68 @@ def _executable(step: dict, order: int, child_id: int | None,
     return out
 
 
+HR_MODE_KINDS = {"EASY", "RUN_WALK", "LONG"}
+HR_MODE_BLOCK_S = 240      # planning estimate of one run-until-HR block
+HR_MODE_WALK_S = 150       # ... and of one walk-until-HR recovery
+HR_MODE_RUN_CAP = 1.2      # stop running after the plan's running time + 20 %
+
+
+def hr_mode_plan(steps: list[dict], run_to: int, walk_to: int) -> dict | None:
+    """The heart-rate run/walk shape for a planned session, or None when the steps are
+    not a plain run/walk (edited steps, strides, intervals).
+
+    {warm_s, cool_s, run_s, run_cap_s, reps, run_to, walk_to}: warm-up and cool-down
+    walks stay on time; the running in between becomes `reps` x (run until HR >=
+    run_to, walk until HR <= walk_to). reps is sized so the running cap is reachable
+    with ~4-minute blocks; he laps out early when the cap or the session time is up.
+    """
+    if any("target" in s for s in steps) or any(s.get("kind") in ("stride", "interval") for s in steps):
+        return None
+    runs = [i for i, s in enumerate(steps) if s.get("intensity") != "walk"]
+    if not runs:
+        return None
+    first, last = runs[0], runs[-1]
+    run_s = sum(s["duration_s"] for s in steps if s.get("intensity") != "walk")
+    cap = int(run_s * HR_MODE_RUN_CAP)
+    return {
+        "warm_s": sum(s["duration_s"] for s in steps[:first]),
+        "cool_s": sum(s["duration_s"] for s in steps[last + 1:]),
+        "run_s": run_s, "run_cap_s": cap,
+        "reps": max(2, -(-cap // HR_MODE_BLOCK_S)),
+        "run_to": int(run_to), "walk_to": int(walk_to),
+    }
+
+
+def hr_mode_steps(steps: list[dict], hr_mode: dict) -> list[dict]:
+    """Steps for the watch in heart-rate mode (see hr_mode_plan); unchanged if N/A."""
+    shape = hr_mode_plan(steps, hr_mode["run_to"], hr_mode["walk_to"])
+    if shape is None:
+        return steps
+    out = []
+    if shape["warm_s"]:
+        out.append({"kind": "warmup", "duration_s": shape["warm_s"], "intensity": "walk",
+                    "label": "Walk warm-up"})
+    for _ in range(shape["reps"]):
+        out.append({"kind": "run", "duration_s": HR_MODE_BLOCK_S, "intensity": "easy",
+                    "label": f"Run until HR {shape['run_to']} (lap = walk now)",
+                    "end_hr_above": shape["run_to"]})
+        out.append({"kind": "walk", "duration_s": HR_MODE_WALK_S, "intensity": "walk",
+                    "label": f"Walk until HR {shape['walk_to']}",
+                    "end_hr_below": shape["walk_to"]})
+    if shape["cool_s"]:
+        out.append({"kind": "cooldown", "duration_s": shape["cool_s"], "intensity": "walk",
+                    "label": "Walk cool-down"})
+    return out
+
+
 def build_payload(workout: dict) -> dict:
-    """workout = {title, duration_s, steps, description?, hr?} -> Garmin workout JSON."""
+    """workout = {title, duration_s, steps, description?, hr?, kind?, hr_mode?} -> Garmin
+    workout JSON. `hr_mode` ({run_to, walk_to}) is only passed when the athlete runs by
+    heart rate; without it the payload (and its hash) is exactly what it always was."""
     steps = [s for s in workout.get("steps") or [] if (s.get("duration_s") or 0) > 0]
+    hr_mode = workout.get("hr_mode")
+    if hr_mode and workout.get("kind") in HR_MODE_KINDS:
+        steps = hr_mode_steps(steps, hr_mode)
     hr = workout.get("hr")
     gentle = gentle_band(hr, steps)
 
@@ -231,9 +300,28 @@ def build_payload(workout: dict) -> dict:
         "author": {},
     }
     description = (workout.get("description") or "").strip()
+    if hr_mode and workout.get("kind") in HR_MODE_KINDS:
+        shape = hr_mode_plan([s for s in workout.get("steps") or [] if (s.get("duration_s") or 0) > 0],
+                             hr_mode["run_to"], hr_mode["walk_to"])
+        if shape:
+            # The repeats are open-ended on the watch; the plan's own length is the estimate.
+            payload["estimatedDurationInSecs"] = int(workout.get("duration_s") or 0) or payload["estimatedDurationInSecs"]
+            description = hr_mode_text(shape, int(workout.get("duration_s") or 0))
     if description:
         payload["description"] = description[:500]
     return payload
+
+
+def _mins(seconds: int) -> int:
+    return max(1, round(seconds / 60))
+
+
+def hr_mode_text(shape: dict, total_s: int) -> str:
+    """The rules, in the words the watch shows under the workout."""
+    return (f"Run by heart rate. Run until {shape['run_to']} or until you feel tired, then walk "
+            f"until {shape['walk_to']}. Repeat. About {_mins(shape['run_s'])} min of running, "
+            f"stop running at {_mins(shape['run_cap_s'])} min. Whole session about "
+            f"{_mins(total_s)} min; press lap to skip a step.")
 
 
 def payload_hash(payload: dict, date: str) -> str:

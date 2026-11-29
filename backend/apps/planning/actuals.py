@@ -19,6 +19,21 @@ def _run_blocks(activity: Activity) -> list[dict]:
     ]
 
 
+def _walk_blocks(activity: Activity) -> list[dict]:
+    """Walks, with `between`: True when a run comes before AND after (a recovery walk,
+    not the warm-up or the walk home). hr_end falls back to the next run's start HR."""
+    segs = [s for s in activity.segments.all().order_by("index") if s.kind in ("run", "walk")]
+    out = []
+    for i, s in enumerate(segs):
+        if s.kind != "walk":
+            continue
+        before = any(x.kind == "run" for x in segs[:i])
+        after = next((x for x in segs[i + 1:] if x.kind == "run"), None)
+        out.append({"duration_s": s.duration_s, "between": before and after is not None,
+                    "hr_end": s.hr_end or (after.hr_start if after else None)})
+    return out
+
+
 def _round(value, digits=0):
     if value is None:
         return None
@@ -101,6 +116,7 @@ def compliance_inputs(workout, activity: Activity) -> tuple[dict, dict]:
         "longest_run_s": metrics.longest_run_s if metrics else 0,
         "time_in_zone": (metrics.time_in_zone or None) if metrics else None,
         "run_blocks": _run_blocks(activity),
+        "walk_blocks": _walk_blocks(activity),
         "rpe": checkin_rpe(activity),
     }
     return planned, actual
@@ -108,7 +124,7 @@ def compliance_inputs(workout, activity: Activity) -> tuple[dict, dict]:
 
 def compliance_json(workout, activity: Activity) -> dict:
     planned, actual = compliance_inputs(workout, activity)
-    return evaluate(planned, actual, workout.athlete.hr_ceiling)
+    return evaluate(planned, actual, workout.athlete.hr_ceiling, hr_mode=workout.athlete.hr_mode())
 
 
 def review_json(activity: Activity | None) -> dict:

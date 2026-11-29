@@ -156,6 +156,7 @@ class AthleteSerializer(serializers.ModelSerializer):
             "sex", "height_cm", "diet_goal", "diet_rate_kg_per_week", "threshold_pace_s",
             "easy_pace_min", "easy_pace_max",
             "hr_easy_min", "hr_easy_max", "hr_ceiling", "hr_easy_custom", "zones_source",
+            "run_by_hr", "hr_walk_resume",
             "run_cadence_threshold", "available_days", "long_run_day",
             "training_days_per_week", "onboarding_complete", "zones",
             "garmin_connected", "garmin_last_sync", "created_at", "updated_at",
@@ -257,6 +258,11 @@ class AthleteSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError(
                 {"hr_ceiling": "Heart-rate bands must increase: easy min < easy max < ceiling."}
             )
+        resume = current("hr_walk_resume")
+        if resume is not None and not 90 <= resume <= current("hr_easy_max") - 10:
+            raise serializers.ValidationError(
+                {"hr_walk_resume": f"Start running again somewhere between 90 and "
+                                   f"{current('hr_easy_max') - 10} bpm, at least 10 below your easy top."})
 
         days = current("available_days") or {}
         long_day = current("long_run_day")

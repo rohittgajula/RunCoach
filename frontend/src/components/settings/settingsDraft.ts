@@ -42,6 +42,8 @@ export type Draft = {
   hr_easy_min: string
   hr_easy_max: string
   hr_ceiling: string
+  run_by_hr: boolean
+  hr_walk_resume: string
 }
 
 export type SetDraft = <K extends keyof Draft>(key: K, value: Draft[K]) => void
@@ -83,6 +85,8 @@ export const toDraft = (a: Athlete): Draft => ({
   hr_easy_min: str(a.hr_easy_min),
   hr_easy_max: str(a.hr_easy_max),
   hr_ceiling: str(a.hr_ceiling),
+  run_by_hr: !!a.run_by_hr,
+  hr_walk_resume: str(a.hr_walk_resume ?? 125),
 })
 
 const num = (text: string) => (text.trim() === '' ? null : Number(text))
@@ -122,7 +126,8 @@ export function toPatch(draft: Draft, athlete: Athlete): Partial<Athlete> & { lo
   // Heart rate — only once touched.
   if (draft.zones_source !== before.zones_source) patch.zones_source = draft.zones_source
   if (draft.hr_easy_custom !== before.hr_easy_custom) patch.hr_easy_custom = draft.hr_easy_custom
-  for (const key of ['hr_easy_min', 'hr_easy_max', 'hr_ceiling'] as const) {
+  if (draft.run_by_hr !== before.run_by_hr) patch.run_by_hr = draft.run_by_hr
+  for (const key of ['hr_easy_min', 'hr_easy_max', 'hr_ceiling', 'hr_walk_resume'] as const) {
     const value = num(draft[key])
     if (draft[key] !== before[key] && value != null) patch[key] = value
   }

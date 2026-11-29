@@ -137,6 +137,8 @@ export type Workout = {
   original_steps?: Step[] | null
   /** R7 §3 — easy/long/run-walk only. */
   guard?: WorkoutGuard | null
+  /** Heart-rate run/walk: how this session goes to the watch (null in time mode). */
+  hr_mode?: HrModeShape | null
   /** R7 §3 — Garmin upload state (null until sent). */
   garmin_workout_id?: string | number | null
   garmin_synced_at?: ISODateTime | null
@@ -195,7 +197,13 @@ export type ComplianceCheck = {
   note: string
 }
 
-export type Compliance = { score: number; checks: ComplianceCheck[] }
+export type Compliance = { score: number; checks: ComplianceCheck[]; mode?: 'heart_rate' }
+
+/** Run until HR >= run_to, walk until HR <= walk_to, `reps` times at most. */
+export type HrModeShape = {
+  warm_s: number; cool_s: number; run_s: number; run_cap_s: number
+  reps: number; run_to: number; walk_to: number
+}
 
 export type CoachReview = {
   status: 'none' | 'ready'
