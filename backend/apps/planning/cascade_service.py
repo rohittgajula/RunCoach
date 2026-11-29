@@ -27,6 +27,7 @@ import logging
 
 from django.db import transaction
 
+from planning import edit as rules
 from planning.cascade import WeekPlan, describe, rebuild
 
 from .models import INACTIVE_STATUSES, PlannedWorkout, TrainingPlan
@@ -158,12 +159,33 @@ def _increase_pct() -> float:
     return float(settings.TRAINING.get("MAX_WEEKLY_INCREASE_PCT", 10.0))
 
 
+#: Steps that are the walking a session rides on rather than the running it is
+#: for. These keep their length when a session is scaled down: taking the walk
+#: breaks away from a run/walk is the opposite of making it easier.
+WALKING_KINDS = frozenset({"walk", "recovery"})
+#: No running step is scaled below this. A 20-second rep is not a smaller version
+#: of the session, it is a different one.
+MIN_STEP_S = 60
+
+
 def _scale(workout: PlannedWorkout, factor: float) -> None:
     """Shrink one workout's running, keeping its shape.
 
-    Scaling the steps rather than replacing the session keeps the title, the
-    walking that rides along, the zone and the purpose — the athlete recognises
-    Thursday as the same session, done less of, which is what actually happened.
+    Scaling the steps rather than replacing the session keeps the walking that
+    rides along, the zone and the purpose — the athlete recognises Thursday as the
+    same session, done less of, which is what actually happened.
+
+    The invariant this function exists to maintain, and used to break: **a
+    workout's `duration_s` is the sum of its steps.** The steps are what the watch
+    receives and what the workout bar draws; `duration_s` is what the plan, the
+    calendar, the weekly totals and the load maths read. When they disagree the
+    app shows two different sessions for one day and nothing says which is real.
+
+    It broke because this read a step key called `seconds`. Run steps have never
+    had one — they use `duration_s`, and `seconds` exists only on strength
+    exercises. So no step was ever scaled, the sum was always 0, and `duration_s`
+    fell through to `max(300, duration_s * factor)`: the steps stayed a full
+    45-minute session while the plan recorded five minutes.
     """
     if workout.original is None:
         workout.original = {"steps": workout.steps, "duration_s": workout.duration_s}
@@ -171,13 +193,19 @@ def _scale(workout: PlannedWorkout, factor: float) -> None:
     steps = []
     for step in workout.steps or []:
         new = dict(step)
-        if new.get("kind") != "walk" and isinstance(new.get("seconds"), (int, float)):
-            new["seconds"] = max(60, round(new["seconds"] * factor))
+        seconds = new.get("duration_s")
+        if new.get("kind") not in WALKING_KINDS and isinstance(seconds, (int, float)):
+            new["duration_s"] = max(MIN_STEP_S, round(seconds * factor))
         steps.append(new)
 
     workout.steps = steps
-    workout.duration_s = max(
-        300, round(sum(s.get("seconds") or 0 for s in steps)) or round(workout.duration_s * factor)
-    )
+    total = rules.total_s(steps)
+    # The steps are the truth. Only a workout with no steps at all has nothing to
+    # be summed, and only then is the scalar scaled on its own. There is
+    # deliberately no floor here: a floor is what let the two numbers drift apart,
+    # and MIN_STEP_S already stops a session shrinking to nothing.
+    workout.duration_s = total or max(MIN_STEP_S, round(workout.duration_s * factor))
+    # "45m hard fast repeats" has to stop saying 45m once it is a 30m session.
+    workout.title = rules.retitle(workout.title, workout.duration_s)[:120]
     workout.adjusted_by = "cascade"
-    workout.save(update_fields=["steps", "duration_s", "original", "adjusted_by"])
+    workout.save(update_fields=["steps", "duration_s", "title", "original", "adjusted_by"])
