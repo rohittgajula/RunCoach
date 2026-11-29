@@ -116,3 +116,51 @@ def test_resume_must_sit_well_below_the_top(api, athlete):
     athlete.save()
     r = api.patch("/api/athlete/", {"run_by_hr": True, "hr_walk_resume": 145}, format="json")
     assert r.status_code == 400 and "hr_walk_resume" in r.json()
+
+
+# --- Per day and per week ------------------------------------------------------------
+
+@pytest.mark.django_db
+def test_one_day_by_heart_rate_while_setting_is_off(api, athlete):
+    athlete.hr_easy_max, athlete.hr_walk_resume = 148, 125
+    athlete.save()
+    w = make_workout(athlete, tomorrow(athlete), kind="LONG", steps=LONG)
+    other = make_workout(athlete, tomorrow(athlete, 2), kind="LONG", steps=LONG)
+    r = api.post(f"/api/workouts/{w.pk}/run-mode/", {"mode": "hr"}, format="json")
+    assert r.status_code == 200, r.content
+    assert r.json()["run_mode"] == "hr" and r.json()["hr_mode"]["run_to"] == 148
+    assert api.get(f"/api/workouts/{other.pk}/").json()["hr_mode"] is None
+
+
+@pytest.mark.django_db
+def test_one_day_by_time_while_setting_is_on(api, athlete):
+    athlete.run_by_hr, athlete.hr_easy_max, athlete.hr_walk_resume = True, 148, 125
+    athlete.save()
+    w = make_workout(athlete, tomorrow(athlete), kind="LONG", steps=LONG)
+    body = api.post(f"/api/workouts/{w.pk}/run-mode/", {"mode": "time"}, format="json").json()
+    assert body["run_mode"] == "time" and body["hr_mode"] is None
+    body = api.post(f"/api/workouts/{w.pk}/run-mode/", {"mode": "default"}, format="json").json()
+    assert body["run_mode"] == "" and body["hr_mode"] is not None
+
+
+@pytest.mark.django_db
+def test_week_switch_only_touches_upcoming_easy_sessions(api, athlete):
+    athlete.hr_easy_max, athlete.hr_walk_resume = 148, 125
+    athlete.save()
+    today = athlete.local_today
+    easy = [make_workout(athlete, tomorrow(athlete, d), kind="RUN_WALK", steps=LONG) for d in (1, 3)]
+    hard = make_workout(athlete, tomorrow(athlete, 2), kind="INTERVALS", steps=LONG)
+    past = make_workout(athlete, today - dt.timedelta(days=1), kind="RUN_WALK", steps=LONG)
+    r = api.post("/api/plans/active/run-mode/", {"start": str(today - dt.timedelta(days=2)),
+                                                 "end": str(today + dt.timedelta(days=4)),
+                                                 "mode": "hr"}, format="json")
+    assert r.status_code == 200 and r.json()["updated"] == 2
+    modes = dict(PlannedWorkout.objects.values_list("pk", "run_mode"))
+    assert [modes[w.pk] for w in easy] == ["hr", "hr"]
+    assert modes[hard.pk] == "" and modes[past.pk] == ""
+
+
+@pytest.mark.django_db
+def test_cannot_switch_a_hard_or_past_session(api, athlete):
+    hard = make_workout(athlete, tomorrow(athlete), kind="INTERVALS", steps=LONG)
+    assert api.post(f"/api/workouts/{hard.pk}/run-mode/", {"mode": "hr"}, format="json").status_code == 400

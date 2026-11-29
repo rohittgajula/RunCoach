@@ -124,7 +124,9 @@ def compliance_inputs(workout, activity: Activity) -> tuple[dict, dict]:
 
 def compliance_json(workout, activity: Activity) -> dict:
     planned, actual = compliance_inputs(workout, activity)
-    return evaluate(planned, actual, workout.athlete.hr_ceiling, hr_mode=workout.athlete.hr_mode())
+    from .run_mode import workout_hr_mode
+
+    return evaluate(planned, actual, workout.athlete.hr_ceiling, hr_mode=workout_hr_mode(workout))
 
 
 def review_json(activity: Activity | None) -> dict:

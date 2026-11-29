@@ -139,6 +139,9 @@ export type Workout = {
   guard?: WorkoutGuard | null
   /** Heart-rate run/walk: how this session goes to the watch (null in time mode). */
   hr_mode?: HrModeShape | null
+  /** "" follows the Run by heart rate setting; "hr" / "time" = switched for this session. */
+  run_mode?: '' | 'hr' | 'time'
+
   /** R7 §3 — Garmin upload state (null until sent). */
   garmin_workout_id?: string | number | null
   garmin_synced_at?: ISODateTime | null

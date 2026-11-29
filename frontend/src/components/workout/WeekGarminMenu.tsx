@@ -1,7 +1,7 @@
 import { useQueryClient, type InfiniteData } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 import { monthDay, parseDate } from '../../lib/format'
-import { errorText, useSendDaysToGarmin } from '../../lib/queries'
+import { errorText, useSendDaysToGarmin, useSetWeekRunMode } from '../../lib/queries'
 import type { CalendarResponse, CalWeek, GarminSendResult } from '../../lib/types'
 import { BottomSheet } from '../BottomSheet'
 import { CheckIcon, MoreVIcon } from '../Icons'
@@ -16,9 +16,16 @@ const STATUS: Record<string, string> = {
 const daysLeft = (today: string, end: string) =>
   Math.round((parseDate(end).getTime() - parseDate(today).getTime()) / 86_400_000) + 1
 
-/** Week header ⋮ → "Send this week to Garmin", then the per-workout results. */
-export function WeekGarminMenu({ week, today }: { week: CalWeek; today: string }) {
+/** Week header ⋮ → "Send this week to Garmin" (this week and next), and how to run the
+ *  week's easy, long and run/walk sessions: by heart rate, by time, or the setting. */
+export function WeekGarminMenu({ week, today, canSend = true }: { week: CalWeek; today: string; canSend?: boolean }) {
   const send = useSendDaysToGarmin()
+  const runMode = useSetWeekRunMode()
+  const [modeSheet, setModeSheet] = useState(false)
+  const switchWeek = (mode: 'hr' | 'time' | 'default') => {
+    setMenu(false); setModeSheet(true)
+    runMode.mutate({ start: week.start, end: week.end, mode })
+  }
   const [menu, setMenu] = useState(false)
   const [sheet, setSheet] = useState(false)
   const wrap = useRef<HTMLDivElement>(null)
@@ -40,14 +47,31 @@ export function WeekGarminMenu({ week, today }: { week: CalWeek; today: string }
       </button>
       {menu && (
         <div className="menu" role="menu">
-          <button
-            type="button" role="menuitem"
-            onClick={() => { setMenu(false); setSheet(true); send.mutate(days) }}
-          >
-            {current ? 'Send this week to Garmin' : `Send through ${monthDay(week.end)} to Garmin`}
-          </button>
+          {canSend && (
+            <button
+              type="button" role="menuitem"
+              onClick={() => { setMenu(false); setSheet(true); send.mutate(days) }}
+            >
+              {current ? 'Send this week to Garmin' : `Send through ${monthDay(week.end)} to Garmin`}
+            </button>
+          )}
+          <button type="button" role="menuitem" onClick={() => switchWeek('hr')}>Run this week by heart rate</button>
+          <button type="button" role="menuitem" onClick={() => switchWeek('time')}>Run this week by time</button>
+          <button type="button" role="menuitem" onClick={() => switchWeek('default')}>Use my setting this week</button>
         </div>
       )}
+      <BottomSheet open={modeSheet} onClose={() => { setModeSheet(false); runMode.reset() }} title="This week's runs" label="This week's runs">
+        {runMode.isPending && <Loading label="Updating this week…" />}
+        {runMode.isError && <p className="bad">{errorText(runMode.error, 'Could not update this week. Nothing was changed.')}</p>}
+        {runMode.isSuccess && (
+          <p>
+            {runMode.data.updated === 0
+              ? 'Nothing to change: the easy, long and run/walk sessions left this week already run that way.'
+              : `${runMode.data.updated} ${runMode.data.updated === 1 ? 'session' : 'sessions'} updated${runMode.data.watch_updated ? `, ${runMode.data.watch_updated} re-sent to your watch` : ''}.`}
+            {' '}Hard sessions stay as they are.
+          </p>
+        )}
+      </BottomSheet>
       <BottomSheet open={sheet} onClose={() => { setSheet(false); send.reset() }} title="Send to Garmin" label="Send to Garmin">
         {send.isPending && <Loading label="Sending workouts to your watch…" />}
         {send.isError && <p className="bad">{errorText(send.error, 'Garmin did not accept the upload. Nothing was changed.')}</p>}

@@ -18,6 +18,7 @@ import { StepsList } from './StepsList'
 import { WeatherBlock } from './weather/WeatherBlock'
 import { RunBlocks } from './activity/RunBlocks'
 import { HrModeCard } from './plan/HrModeCard'
+import { RunModeSwitch } from './plan/RunModeSwitch'
 import { WorkoutBar } from './WorkoutBar'
 import { RunMapSection } from './map/RunMapSection'
 import { RunShareButton } from './share/RunShareButton'
@@ -144,7 +145,9 @@ export function WorkoutSheet({ workout, onClose }: { workout: Workout | null; on
               <h3>Planned steps</h3>
               <StepsList steps={w.steps} />
             </section>
-          ) : w.hr_mode ? (
+          ) : null}
+          {!done && <RunModeSwitch workout={w} today={todayISO()} />}
+          {done ? null : w.hr_mode ? (
             <HrModeCard mode={w.hr_mode} />
           ) : (
             <StepsList steps={w.steps} />

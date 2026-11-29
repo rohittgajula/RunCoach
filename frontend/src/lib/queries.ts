@@ -1062,3 +1062,30 @@ export function usePatchAlarm() {
 
 export const useWatchAlarms = (enabled = true) =>
   useQuery({ queryKey: ['watch-alarms'], queryFn: () => optional<WatchAlarms>('/health/watch-alarms/'), retry: false, enabled, staleTime: 30 * 60_000 })
+
+
+/** Heart-rate run/walk for one session: "hr", "time", or "default" (follow the setting). */
+export function useSetRunMode() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, mode }: { id: number; mode: 'hr' | 'time' | 'default' }) =>
+      api<Workout>(`/workouts/${id}/run-mode/`, { method: 'POST', ...json({ mode }) }),
+    onSuccess: (data) => {
+      client.setQueryData(['workout', data.id], data)
+      invalidatePlanData(client)
+    },
+  })
+}
+
+/** ...and for every upcoming easy, long and run/walk session in a week. */
+export function useSetWeekRunMode() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (body: { start: string; end: string; mode: 'hr' | 'time' | 'default' }) =>
+      api<{ updated: number; watch_updated: number }>('/plans/active/run-mode/', { method: 'POST', ...json(body) }),
+    onSuccess: () => {
+      invalidatePlanData(client)
+      client.invalidateQueries({ queryKey: ['workout'] })
+    },
+  })
+}

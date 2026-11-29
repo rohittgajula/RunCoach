@@ -58,6 +58,7 @@ export function WorkoutCard({
           {paused && <span className="tag tag-paused">Paused</span>}
           {workout.illness_return && workout.status === 'planned' && <span className="tag tag-return">Easing back</span>}
           {isAdjusted && <span className="tag tag-adjusted">Adjusted</span>}
+          {workout.hr_mode && workout.status === 'planned' && <span className="tag tag-hr" title="Run by heart rate">By HR</span>}
           {workout.status === 'planned' && <EditedChip workout={workout} />}
           <span className="cal-compact-meta">{dur(workout.duration_s)}</span>
         </div>
@@ -87,6 +88,7 @@ export function WorkoutCard({
         {paused && <span className="tag tag-paused">Paused</span>}
         {workout.illness_return && workout.status === 'planned' && <span className="tag tag-return">Easing back</span>}
         {isAdjusted && <span className="tag tag-adjusted">Adjusted</span>}
+        {workout.hr_mode && workout.status === 'planned' && <span className="tag tag-hr" title="Run by heart rate">By HR</span>}
         {workout.status === 'planned' && <EditedChip workout={workout} />}
       </header>
       <WorkoutBar steps={workout.steps} />

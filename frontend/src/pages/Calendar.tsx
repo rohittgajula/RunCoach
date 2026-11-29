@@ -372,7 +372,7 @@ function WeekHeader({
           </button>
         )}
       </div>
-      {canSend && <WeekGarminMenu week={week} today={today} />}
+      {week.end >= today && <WeekGarminMenu week={week} today={today} canSend={canSend} />}
       <button
         type="button"
         className={`icon-btn ${collapsed ? 'is-collapsed' : ''}`}

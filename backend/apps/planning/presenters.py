@@ -58,7 +58,9 @@ def _garmin_source(workout: PlannedWorkout) -> dict:
                      "hr_easy_max": athlete.hr_easy_max, "hr_ceiling": athlete.hr_ceiling}}
     # Heart-rate run/walk: only added when on, so every other payload (and its hash)
     # stays byte-for-byte what it was.
-    mode = athlete.hr_mode()
+    from .run_mode import workout_hr_mode
+
+    mode = workout_hr_mode(workout)
     if mode:
         source.update(kind=workout.kind, hr_mode=mode)
     return source
@@ -66,10 +68,12 @@ def _garmin_source(workout: PlannedWorkout) -> dict:
 
 def _hr_mode_json(workout: PlannedWorkout) -> dict | None:
     """The heart-rate run/walk shape this session goes to the watch as, or None."""
-    from planning.garmin_workout import HR_MODE_KINDS, hr_mode_plan
+    from planning.garmin_workout import hr_mode_plan
 
-    mode = workout.athlete.hr_mode()
-    if not mode or workout.kind not in HR_MODE_KINDS:
+    from .run_mode import workout_hr_mode
+
+    mode = workout_hr_mode(workout)
+    if not mode:
         return None
     return hr_mode_plan([s for s in workout.steps or [] if (s.get("duration_s") or 0) > 0],
                         mode["run_to"], mode["walk_to"])
@@ -102,6 +106,8 @@ def workout_json(workout: PlannedWorkout, guard_inputs: dict | None = None) -> d
         if workout.kind in GUARD_KINDS else None,
         # Heart-rate run/walk: how this session goes to the watch, when he runs by HR.
         "hr_mode": _hr_mode_json(workout),
+        # "" = follows his setting; "hr" / "time" = switched for this session.
+        "run_mode": workout.run_mode or "",
         # R7 §1: morning check-in applied.
         "adjusted_by": workout.adjusted_by or None,
         "original_steps": workout.original_steps,

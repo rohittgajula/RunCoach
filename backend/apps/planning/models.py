@@ -174,6 +174,9 @@ class PlannedWorkout(OwnedByAthlete):
     edited_via = models.CharField(max_length=8, blank=True, default="")
     pre_edit = models.JSONField(null=True, blank=True)
     notes = models.TextField(blank=True, default="")
+    # Heart-rate run/walk for this one session: "" follows the athlete's setting,
+    # "hr" = run until HR top / walk until resume, "time" = the fixed blocks.
+    run_mode = models.CharField(max_length=4, blank=True, default="")
     # R17 §10: the Illness (health app) that paused it / that this return session is for.
     # Plain ids (not FKs) to keep the planning ↔ health migrations independent.
     paused_by_illness = models.PositiveIntegerField(null=True, blank=True, db_index=True)
