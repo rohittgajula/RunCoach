@@ -25,6 +25,8 @@ Band = tuple[int, int] | None
 # takes long ones. The long run uses the generator's continuous target instead.
 BLOCK_S = {"RUN_WALK": 240, "EASY": 600, "LONG": 900}
 WARM_WALK_MAX_S = 300
+# Longest walk between run blocks on a long run, when the run time allows more gaps.
+LONG_WALK_GAP_MAX_S = 360
 STRIDES = 4
 STRIDE_S = 30
 STRIDE_RECOVERY_S = 60
@@ -153,6 +155,41 @@ def _blocks(b: _Builder, run_s: int, mid_walk: int, block_s: int, run_label: str
     return 0 if n > 1 else mid_walk
 
 
+def _long_blocks(b: _Builder, run_s: int, mid_walk: int, target_s: int) -> int:
+    """The long run: ONE unbroken block of the continuous target, the rest of the
+    running in shorter blocks around it, the walking spread evenly between them.
+
+    Splitting all of it into target-sized blocks turned "21 min running, aim for one
+    10:30 block" into 10:30 + 22 min walk + 10:30: twice the stretch the plan asked
+    for, with one walk long enough to cool right down. Returns unused walk seconds."""
+    target = min(run_s, max(120, _round(target_s, BLOCK_GRID_S)))
+    if target <= BLOCK_S["RUN_WALK"]:
+        # No longer than an ordinary run/walk block: even blocks of the target, as
+        # before. (The "unbroken" one must be the longest, or a re-plan that reads
+        # the longest block back as the target would keep changing the session.)
+        return _blocks(b, run_s, mid_walk, target, "Run")
+    rest = run_s - target
+    if mid_walk <= 0 or rest < 120:
+        b.add("run", run_s, "easy", f"Run {_m(run_s)}")
+        return mid_walk
+    short_cap = max(BLOCK_S["RUN_WALK"], target // 2)
+    n = max(1, math.ceil(rest / short_cap))
+    # A lot of walking goes into more, shorter gaps rather than walks long enough
+    # to cool right down — as long as the short blocks stay worth running.
+    while mid_walk / n > LONG_WALK_GAP_MAX_S and rest / (n + 1) >= 150:
+        n += 1
+    shorts = _split(rest, n, BLOCK_GRID_S)
+    # One short block first to settle in, then the long one while still fresh.
+    runs = [(shorts[0], False), (target, True)] + [(s, False) for s in shorts[1:]]
+    walks = _split(mid_walk, len(runs) - 1, BLOCK_GRID_S)
+    for i, (seconds, unbroken) in enumerate(runs):
+        label = f"Run {_m(seconds)}" + (" unbroken" if unbroken else "")
+        b.add("run", seconds, "easy", label)
+        if i < len(walks):
+            b.add("walk", walks[i], "walk", f"Walk {_m(walks[i])}")
+    return 0
+
+
 def build_workout(
     session: Session,
     bands: Bands,
@@ -244,10 +281,11 @@ def build_workout(
         else:
             b.add("warmup", warm, "walk", "Walk warm-up")
             block = BLOCK_S.get(kind, 600)
-            if kind == "LONG" and session.continuous_target_s:
-                block = max(120, _round(session.continuous_target_s, BLOCK_GRID_S))
             label = "Run" if kind != "EASY" else "Easy run"
-            cool += _blocks(b, run_s - stride_run, mid, block, label)
+            if kind == "LONG" and session.continuous_target_s:
+                cool += _long_blocks(b, run_s - stride_run, mid, session.continuous_target_s)
+            else:
+                cool += _blocks(b, run_s - stride_run, mid, block, label)
             if strides:
                 for i in range(STRIDES):
                     b.add("stride", STRIDE_S, "hard", f"Stride {i + 1}/{STRIDES} — relaxed, quick")
@@ -266,7 +304,11 @@ def build_workout(
             title = f"Easy run + {STRIDES} relaxed strides"
         else:
             title = f"{round(total / 60)}m easy aerobic run"
-        if len(runs) > 1:
+        unbroken = next((s for s in runs if s.label.endswith("unbroken")), None)
+        if unbroken:
+            summary = (f"One unbroken {_m(unbroken.duration_s)} run, plus {len(runs) - 1} "
+                       "shorter block" + ("s" if len(runs) > 2 else "") + " with walks between.")
+        elif len(runs) > 1:
             summary = f"{len(runs)} run blocks of about {_m(runs[0].duration_s)} with walks between."
         elif runs:
             summary = f"One continuous {_m(runs[0].duration_s)} run."
