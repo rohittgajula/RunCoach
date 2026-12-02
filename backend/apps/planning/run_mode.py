@@ -48,6 +48,12 @@ def carry_run_modes(athlete, rows) -> int:
         if mode and row.kind in HR_MODE_KINDS and not row.run_mode:
             row.run_mode = mode
             carried += 1
+    alerts = dict(PlannedWorkout.objects.filter(
+        athlete=athlete, plan__status="active", status=PlannedWorkout.Status.PLANNED,
+        alert_hr__isnull=False).values_list("date", "alert_hr"))
+    for row in rows:
+        if alerts.get(row.date) and not row.alert_hr:
+            row.alert_hr = alerts[row.date]      # his "buzz above" for that day stays too
     return carried
 
 
@@ -64,6 +70,13 @@ def sync_run_modes_on_accept(previous, plan, today) -> int:
             kind__in=HR_MODE_KINDS).values_list("date", "run_mode"):
         # Two sessions on one day: a real choice beats the default.
         current[date] = current.get(date) or mode
+    alerts = dict(previous.workouts.filter(
+        date__gte=today, status=PlannedWorkout.Status.PLANNED, alert_hr__isnull=False
+    ).values_list("date", "alert_hr"))
+    for row in plan.workouts.filter(date__in=list(alerts), status=PlannedWorkout.Status.PLANNED):
+        if row.alert_hr != alerts[row.date]:
+            row.alert_hr = alerts[row.date]
+            row.save(update_fields=["alert_hr"])
     changed = 0
     for row in plan.workouts.filter(date__in=list(current), status=PlannedWorkout.Status.PLANNED):
         want = current[row.date] if row.kind in HR_MODE_KINDS else ""

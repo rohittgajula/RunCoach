@@ -51,6 +51,37 @@ def workout_run_mode(request, pk: int):
 
 @api_view(["POST"])
 @permission_classes([IsAuthenticated])
+def workout_alert_hr(request, pk: int):
+    """POST {alert_hr: 100-200 | null} -> the workout. The watch buzzes only when HR goes
+    above it for this session; null goes back to the athlete's setting."""
+    athlete = Athlete.objects.get(user=request.user)
+    value = request.data.get("alert_hr")
+    if value in ("", None):
+        value = None
+    else:
+        try:
+            value = int(value)
+        except (TypeError, ValueError):
+            value = -1
+        if not 100 <= value <= 200:
+            return Response({"alert_hr": "Pick a number between 100 and 200 bpm."},
+                            status=http.HTTP_400_BAD_REQUEST)
+    with transaction.atomic():
+        w = PlannedWorkout.objects.select_for_update().filter(athlete=athlete, pk=pk).first()
+        if w is None:
+            return Response(status=http.HTTP_404_NOT_FOUND)
+        if w.status != PlannedWorkout.Status.PLANNED or w.date < athlete.local_today:
+            return Response({"detail": "Only upcoming sessions can change."},
+                            status=http.HTTP_400_BAD_REQUEST)
+        if w.alert_hr != value:
+            w.alert_hr = value
+            w.save(update_fields=["alert_hr"])
+            resync_on_garmin(athlete, [w.pk])
+    return Response(workout_json(w))
+
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
 def range_run_mode(request):
     """POST {start, end, mode} -> {updated, watch_updated}: every upcoming easy, long and
     run/walk session in [start, end] switches."""

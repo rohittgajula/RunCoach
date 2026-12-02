@@ -1077,6 +1077,19 @@ export function useSetRunMode() {
   })
 }
 
+/** One session's "buzz above" number (null = back to the setting). */
+export function useSetAlertHr() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, alert_hr }: { id: number; alert_hr: number | null }) =>
+      api<Workout>(`/workouts/${id}/alert-hr/`, { method: 'POST', ...json({ alert_hr }) }),
+    onSuccess: (data) => {
+      client.setQueryData(['workout', data.id], data)
+      invalidatePlanData(client)
+    },
+  })
+}
+
 /** ...and for every upcoming easy, long and run/walk session in a week. */
 export function useSetWeekRunMode() {
   const client = useQueryClient()

@@ -63,3 +63,35 @@ def test_own_number_is_validated_and_sent(api, athlete):
     athlete.refresh_from_db()
     w = make_workout(athlete, tomorrow(athlete), kind="RUN_WALK", steps=LONG)
     assert _garmin_source(w)["hr"]["alert_hr"] == 150
+
+
+@pytest.mark.django_db
+def test_one_day_buzz_above(api, athlete):
+    from apps.planning.presenters import _garmin_source
+
+    w = make_workout(athlete, tomorrow(athlete), kind="LONG", steps=LONG)
+    other = make_workout(athlete, tomorrow(athlete, 2), kind="LONG", steps=LONG)
+    assert api.post(f"/api/workouts/{w.pk}/alert-hr/", {"alert_hr": 99}, format="json").status_code == 400
+    r = api.post(f"/api/workouts/{w.pk}/alert-hr/", {"alert_hr": 145}, format="json")
+    assert r.status_code == 200 and r.json()["alert_hr"] == 145
+    w.refresh_from_db()
+    assert _garmin_source(w)["hr"]["alert_hr"] == 145        # on even with the setting off
+    assert "alerts" not in _garmin_source(other)["hr"]
+    r = api.post(f"/api/workouts/{w.pk}/alert-hr/", {"alert_hr": None}, format="json")
+    assert r.json()["alert_hr"] is None
+
+
+@pytest.mark.django_db
+def test_day_number_survives_a_rebuilt_plan(athlete):
+    from apps.planning.models import PlannedWorkout, TrainingPlan
+    from apps.planning.run_mode import carry_run_modes
+
+    w = make_workout(athlete, tomorrow(athlete, 2), kind="LONG", steps=LONG)
+    w.alert_hr = 150
+    w.save()
+    plan = TrainingPlan.objects.create(athlete=athlete, name="Re", status="proposed",
+                                       generator_version="g1")
+    row = PlannedWorkout(athlete=athlete, plan=plan, date=w.date, kind="LONG", title="x",
+                         duration_s=600, load=1, steps=LONG)
+    carry_run_modes(athlete, [row])
+    assert row.alert_hr == 150

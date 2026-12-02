@@ -56,7 +56,10 @@ def _garmin_source(workout: PlannedWorkout) -> dict:
               "steps": workout.steps or [], "description": description,
               "hr": {"resting_hr": athlete.resting_hr, "hr_easy_min": athlete.hr_easy_min,
                      "hr_easy_max": athlete.hr_easy_max, "hr_ceiling": athlete.hr_ceiling}}
-    if athlete.watch_alert_high_only:
+    if workout.alert_hr:
+        # This day's own "buzz above" number wins, and turns the quiet mode on for it.
+        source["hr"].update(alerts="high", alert_hr=workout.alert_hr)
+    elif athlete.watch_alert_high_only:
         # Only when on, so every other payload (and its hash) is unchanged.
         source["hr"]["alerts"] = "high"
         if athlete.watch_alert_hr:
@@ -113,6 +116,7 @@ def workout_json(workout: PlannedWorkout, guard_inputs: dict | None = None) -> d
         "hr_mode": _hr_mode_json(workout),
         # "" = follows his setting; "hr" / "time" = switched for this session.
         "run_mode": workout.run_mode or "",
+        "alert_hr": workout.alert_hr,
         # R7 §1: morning check-in applied.
         "adjusted_by": workout.adjusted_by or None,
         "original_steps": workout.original_steps,

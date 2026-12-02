@@ -141,6 +141,8 @@ export type Workout = {
   hr_mode?: HrModeShape | null
   /** "" follows the Run by heart rate setting; "hr" / "time" = switched for this session. */
   run_mode?: '' | 'hr' | 'time'
+  /** This day's "buzz above" bpm; null = the athlete's setting. */
+  alert_hr?: number | null
 
   /** R7 §3 — Garmin upload state (null until sent). */
   garmin_workout_id?: string | number | null

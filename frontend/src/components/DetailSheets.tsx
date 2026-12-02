@@ -19,6 +19,7 @@ import { WeatherBlock } from './weather/WeatherBlock'
 import { RunBlocks } from './activity/RunBlocks'
 import { HrModeCard } from './plan/HrModeCard'
 import { RunModeSwitch } from './plan/RunModeSwitch'
+import { BuzzAbove } from './plan/BuzzAbove'
 import { WorkoutBar } from './WorkoutBar'
 import { RunMapSection } from './map/RunMapSection'
 import { RunShareButton } from './share/RunShareButton'
@@ -147,6 +148,7 @@ export function WorkoutSheet({ workout, onClose }: { workout: Workout | null; on
             </section>
           ) : null}
           {!done && <RunModeSwitch workout={w} today={todayISO()} />}
+          {!done && <BuzzAbove workout={w} today={todayISO()} />}
           {done ? null : w.hr_mode ? (
             <HrModeCard mode={w.hr_mode} />
           ) : (
