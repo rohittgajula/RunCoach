@@ -70,6 +70,21 @@ export function HeartRateSettings({ draft, set, errors }: { draft: Draft; set: S
       )}
 
       <Toggle
+        label="Watch buzzes only when HR is too high"
+        hint={`No more "heart rate too low" buzzing at the start of every run block. The watch stays quiet until your HR goes above ${draft.watch_alert_hr || draft.hr_easy_max || '—'} while running, or above your ceiling (${draft.hr_ceiling || '—'}) while walking. It still beeps when it's time to switch between running and walking.`}
+        on={draft.watch_alert_high_only}
+        onChange={(v) => set('watch_alert_high_only', v)}
+      />
+      {draft.watch_alert_high_only && (
+        <>
+          <Field label="Buzz above (bpm)" hint={`Empty = your easy top (${draft.hr_easy_max || '—'})`} error={errors.watch_alert_hr}>
+            <input inputMode="numeric" placeholder={draft.hr_easy_max} value={draft.watch_alert_hr} onChange={(e) => set('watch_alert_hr', e.target.value)} />
+          </Field>
+          <p className="muted small">Saving updates every session already on your watch. New days go to the watch the usual way: Send to watch on a day, or the week menu in Plan.</p>
+        </>
+      )}
+
+      <Toggle
         label="Run by heart rate"
         hint="No fixed run and walk times. Run until your heart rate reaches your easy top (or you feel tired), walk until it comes back down, repeat. Your watch switches you."
         on={draft.run_by_hr}

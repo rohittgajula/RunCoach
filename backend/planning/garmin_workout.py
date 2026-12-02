@@ -154,6 +154,28 @@ def step_band(step: dict, gentle: tuple[int, int] | None,
     return _fallback_band(step, hr)
 
 
+ALERT_FLOOR = 50   # bpm: "only too high" ranges start here — no exercising HR is below it
+
+
+def high_only_band(band: tuple[int, int] | None, step: dict,
+                   hr: dict | None) -> tuple[int, int] | None:
+    """The athlete's "buzz only when HR is too high" option: same top, no real bottom,
+    so the watch never nags "HR too low" while HR climbs at the start of a run block.
+    Walk steps alert only above the ceiling (HR is coming down from the run there)."""
+    if not band:
+        return None
+    hr = hr or {}
+    resting = hr.get("resting_hr")
+    low = min(ALERT_FLOOR, int(resting) - 10) if resting else ALERT_FLOOR
+    high = band[1]
+    if hr.get("alert_hr") and step.get("target") != "hr":
+        # His own "buzz above" number replaces the top of every generated step's band.
+        high = int(hr["alert_hr"])
+    if step.get("intensity") == "walk" and step.get("target") != "hr" and hr.get("hr_ceiling"):
+        high = max(high, int(hr["hr_ceiling"]))
+    return low, high
+
+
 def pace_speeds(step: dict) -> tuple[float, float] | None:
     """R16: an edited step with a pace target -> (slow, fast) in m/s, as Garmin wants
     (targetValueOne = the slow edge). Pace is s/km, pace_min_s the fast edge."""
@@ -261,8 +283,13 @@ def build_payload(workout: dict) -> dict:
     hr = workout.get("hr")
     gentle = gentle_band(hr, steps)
 
+    high_only = (hr or {}).get("alerts") == "high"
+
     def executable(step, order, child):
-        return _executable(step, order, child, step_band(step, gentle, hr))
+        band = step_band(step, gentle, hr)
+        if high_only:
+            band = high_only_band(band, step, hr)
+        return _executable(step, order, child, band)
 
     order = 0
     child = 0

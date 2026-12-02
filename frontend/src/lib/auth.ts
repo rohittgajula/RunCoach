@@ -195,6 +195,10 @@ export type Athlete = {
   zones_source?: ZonesSource
   /** Heart-rate run/walk: run until hr_easy_max, walk until hr_walk_resume. */
   run_by_hr?: boolean
+  /** Watch buzzes only when HR goes too high (no "too low" alerts). */
+  watch_alert_high_only?: boolean
+  /** The bpm it buzzes above while running; null = the easy top. */
+  watch_alert_hr?: number | null
   hr_walk_resume?: number
   run_cadence_threshold: number
   available_days: Record<string, boolean>

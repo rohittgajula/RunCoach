@@ -56,6 +56,11 @@ def _garmin_source(workout: PlannedWorkout) -> dict:
               "steps": workout.steps or [], "description": description,
               "hr": {"resting_hr": athlete.resting_hr, "hr_easy_min": athlete.hr_easy_min,
                      "hr_easy_max": athlete.hr_easy_max, "hr_ceiling": athlete.hr_ceiling}}
+    if athlete.watch_alert_high_only:
+        # Only when on, so every other payload (and its hash) is unchanged.
+        source["hr"]["alerts"] = "high"
+        if athlete.watch_alert_hr:
+            source["hr"]["alert_hr"] = athlete.watch_alert_hr
     # Heart-rate run/walk: only added when on, so every other payload (and its hash)
     # stays byte-for-byte what it was.
     from .run_mode import workout_hr_mode

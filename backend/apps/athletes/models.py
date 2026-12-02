@@ -138,6 +138,13 @@ class Athlete(models.Model):
     # of fixed time blocks. The plan's minutes are unchanged; they become a running cap.
     run_by_hr = models.BooleanField(default=False)
     hr_walk_resume = models.PositiveSmallIntegerField(default=125)
+    # Watch alerts: on = each step's HR range on the watch has no real low edge, so it
+    # only buzzes when HR goes too HIGH (the default range also buzzes "too low" at the
+    # start of every run block). Walk steps alert only above the ceiling.
+    watch_alert_high_only = models.BooleanField(default=False)
+    # The number it buzzes above while running (his "slow down" ceiling). Null = the
+    # easy top of each step's band.
+    watch_alert_hr = models.PositiveSmallIntegerField(null=True, blank=True)
 
     lt_hr = models.PositiveSmallIntegerField(null=True, blank=True)
     lt_pace_s = models.PositiveSmallIntegerField(null=True, blank=True,

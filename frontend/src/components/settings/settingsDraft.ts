@@ -44,6 +44,8 @@ export type Draft = {
   hr_ceiling: string
   run_by_hr: boolean
   hr_walk_resume: string
+  watch_alert_high_only: boolean
+  watch_alert_hr: string
 }
 
 export type SetDraft = <K extends keyof Draft>(key: K, value: Draft[K]) => void
@@ -86,6 +88,8 @@ export const toDraft = (a: Athlete): Draft => ({
   hr_easy_max: str(a.hr_easy_max),
   hr_ceiling: str(a.hr_ceiling),
   run_by_hr: !!a.run_by_hr,
+  watch_alert_high_only: !!a.watch_alert_high_only,
+  watch_alert_hr: a.watch_alert_hr == null ? '' : str(a.watch_alert_hr),
   hr_walk_resume: str(a.hr_walk_resume ?? 125),
 })
 
@@ -127,6 +131,8 @@ export function toPatch(draft: Draft, athlete: Athlete): Partial<Athlete> & { lo
   if (draft.zones_source !== before.zones_source) patch.zones_source = draft.zones_source
   if (draft.hr_easy_custom !== before.hr_easy_custom) patch.hr_easy_custom = draft.hr_easy_custom
   if (draft.run_by_hr !== before.run_by_hr) patch.run_by_hr = draft.run_by_hr
+  if (draft.watch_alert_high_only !== before.watch_alert_high_only) patch.watch_alert_high_only = draft.watch_alert_high_only
+  if (draft.watch_alert_hr !== before.watch_alert_hr) patch.watch_alert_hr = num(draft.watch_alert_hr)
   for (const key of ['hr_easy_min', 'hr_easy_max', 'hr_ceiling', 'hr_walk_resume'] as const) {
     const value = num(draft[key])
     if (draft[key] !== before[key] && value != null) patch[key] = value
@@ -160,6 +166,7 @@ export function reflowText(reflow: PlanReflow | null | undefined): string {
 /** "3 upcoming workouts now use your new heart-rate targets (3 updated on your watch)." */
 export function hrRebandText(reband: { updated: number; watch_updated: number } | null | undefined): string {
   if (!reband) return ''
+  if (!reband.updated && reband.watch_updated) return `Saved. ${reband.watch_updated} workout${reband.watch_updated === 1 ? '' : 's'} updated on your watch.`
   if (!reband.updated) return 'Heart-rate settings saved. Upcoming workouts already matched.'
   const n = reband.updated
   const watch = reband.watch_updated ? ` (${reband.watch_updated} updated on your watch)` : ''

@@ -156,7 +156,7 @@ class AthleteSerializer(serializers.ModelSerializer):
             "sex", "height_cm", "diet_goal", "diet_rate_kg_per_week", "threshold_pace_s",
             "easy_pace_min", "easy_pace_max",
             "hr_easy_min", "hr_easy_max", "hr_ceiling", "hr_easy_custom", "zones_source",
-            "run_by_hr", "hr_walk_resume",
+            "run_by_hr", "hr_walk_resume", "watch_alert_high_only", "watch_alert_hr",
             "run_cadence_threshold", "available_days", "long_run_day",
             "training_days_per_week", "onboarding_complete", "zones",
             "garmin_connected", "garmin_last_sync", "created_at", "updated_at",
@@ -200,6 +200,11 @@ class AthleteSerializer(serializers.ModelSerializer):
         # Clamped rather than rejected: the slider can overshoot, and anything faster
         # than 0.75 kg/week costs training quality whatever the athlete asked for.
         return min(max(float(value), 0.0), 0.75)
+
+    def validate_watch_alert_hr(self, value):
+        if value is not None and not 100 <= value <= 200:
+            raise serializers.ValidationError("Pick a number between 100 and 200 bpm.")
+        return value
 
     def validate_height_cm(self, value):
         if value is not None and not 100 <= value <= 250:
