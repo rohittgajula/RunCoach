@@ -19,6 +19,7 @@ import { ProgressChart } from './ProgressChart'
 import { ProgressFocus } from './ProgressFocus'
 import { NiggleHistory } from '../health/NiggleHistory'
 import { ProgressReviewCard } from './ProgressReviewCard'
+import { RunLogCard } from '../runlog/RunLogCard'
 import { FormTrendsCard, RecordsCard } from './RecordsAndForm'
 import { bestsList, daySpan, periodText, windowText } from './progressUtil'
 
@@ -130,9 +131,17 @@ export function ProgressSection() {
       {!invalid && data && (
         <div className={`stack ${progress.isPlaceholderData ? 'is-stale' : ''}`}>
           <Highlights items={data.highlights} />
-          <section className="card stack">
-            <ProgressChart series={data.series ?? []} />
-          </section>
+          <RunLogCard />
+          <Disclosure id="progress-chart" title="Pace & heart rate chart" sub="The same runs as a picture">
+            <section className="card stack">
+              <ProgressChart series={data.series ?? []} />
+              <ul className="small rl-chart-help">
+                <li><b>Dots</b> are the pace of each run (whole run, walks included). Higher on the chart = faster.</li>
+                <li>The <b>dashed red line</b> is your average heart rate, on the right-hand scale.</li>
+                <li><b>Getting fitter</b> looks like dots rising while the red line stays flat or falls. Right now you're running slower on purpose, so expect the dots to drop first.</li>
+              </ul>
+            </section>
+          </Disclosure>
           <RowGroup>
             <Row to="/health/heart" icon={<HealthIcon size={20} />} title="Heart adaptation" sub="Day by day: HR at your easy pace, time under your cap" />
           </RowGroup>

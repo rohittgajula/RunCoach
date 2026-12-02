@@ -3,6 +3,7 @@ import { EveningWakeCard } from '../components/alarm/AlarmCards'
 import { UpcomingAdjustments } from '../components/adjust/UpcomingAdjustments'
 import { TodayInjury } from '../components/injury/DailyPainCheck'
 import { RecentReviewCard } from '../components/review/RunReview'
+import { RunOverviewCard } from '../components/runlog/RunOverviewCard'
 import { PendingCheckins } from '../components/checkin/PendingCheckins'
 import { QuickLogRow } from '../components/habits/QuickLogRow'
 import { ChipButton } from '../components/ChipButton'
@@ -92,7 +93,7 @@ export default function Today() {
     weather_swap: <WeatherSwapChips />,
     checkins: <PendingCheckins />,
     injury: <TodayInjury />,
-    review: <RecentReviewCard />,
+    review: <><RunOverviewCard /><RecentReviewCard /></>,
     mood: <MoodCard untilAnswered />,
     weather: <WeatherTile />,
     log: (

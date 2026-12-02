@@ -12,11 +12,11 @@ import type {
 const DELETE_KEYS = [
   'calendar', 'calendar-month', 'calendar-day', 'today', 'briefing', 'workout', 'activity', 'progress', 'heart', 'insights',
   'health-records', 'health-form', 'health-fitness', 'achievements', 'gear', 'recovery-today', 'data-review', 'activities-deleted',
-  'profile-summary', 'checkins-pending', 'compliance', 'weekly-report',
+  'profile-summary', 'checkins-pending', 'compliance', 'weekly-report', 'run-log', 'run-overview',
 ]
 const REVIEW_KEYS = [
   'data-review', 'activity', 'quality', 'progress', 'heart', 'insights', 'health-day', 'health-day-summary', 'day-trends',
-  'health-body', 'health-fitness', 'health-form', 'health-records', 'compare', 'run-review', 'route',
+  'health-body', 'health-fitness', 'health-form', 'health-records', 'compare', 'run-review', 'route', 'run-log', 'run-overview',
 ]
 
 export const useRecovery = (activityId: number | null, enabled = true) =>
