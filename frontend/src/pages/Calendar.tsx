@@ -2,7 +2,7 @@ import { Fragment, lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, 
 import { useNavigate } from 'react-router-dom'
 import { ActivityCardView, WorkoutCard } from '../components/Cards'
 import { ChipButton } from '../components/ChipButton'
-import { MonthView } from '../components/calendar/MonthView'
+import { PlanOverview } from '../components/plan/PlanOverview'
 import { ActivitySheet, WorkoutSheet } from '../components/DetailSheets'
 import { UpcomingAdjustments } from '../components/adjust/UpcomingAdjustments'
 import { WeatherSwapChips } from '../components/weather/WeatherSwapChip'
@@ -54,7 +54,8 @@ export default function Calendar() {
   const [openWorkout, setOpenWorkout] = useState<Workout | null>(null)
   const [openActivity, setOpenActivity] = useState<ActivityCard | null>(null)
   const [toast, setToast] = useState('')
-  const [view, setView] = useState<CalView>('arc')
+  // Opens on the month: this week, then the month's run days (what he asked to see first).
+  const [view, setView] = useState<CalView>('month')
   const [planOpen, setPlanOpen] = useState(false)
   const [weekEdit, setWeekEdit] = useState<{ week: CalWeek; open: boolean } | null>(null)
   const listScroll = useRef<number | null>(null)
@@ -144,13 +145,13 @@ export default function Calendar() {
   // The list is this page's scroll root; remember where it was across a month detour.
   const switchView = (next: CalView) => {
     if (next === view) return
-    if (next === 'month') listScroll.current = scrollRef.current?.scrollTop ?? 0
+    if (view === 'list') listScroll.current = scrollRef.current?.scrollTop ?? 0
     setView(next)
   }
   useLayoutEffect(() => {
     const el = scrollRef.current
     if (!el) return
-    if (view === 'month') el.scrollTop = 0
+    if (view !== 'list') el.scrollTop = 0
     else if (ready && listScroll.current != null) el.scrollTop = listScroll.current
     // `ready` is read, not tracked: only a view switch should move the list.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -171,7 +172,7 @@ export default function Calendar() {
         right={
           <>
           <div className="segmented segmented-compact" role="tablist" aria-label="Calendar view">
-            {(['arc', 'list', 'month'] as const).map((option) => (
+            {(['month', 'list', 'arc'] as const).map((option) => (
               <button
                 key={option}
                 type="button"
@@ -238,8 +239,9 @@ export default function Calendar() {
       )}
 
       {view === 'month' && (
-        <MonthView
+        <PlanOverview
           today={today}
+          weeks={arc.data?.weeks}
           onWorkout={setOpenWorkout}
           onActivity={setOpenActivity}
           onGuide={launch.guide}

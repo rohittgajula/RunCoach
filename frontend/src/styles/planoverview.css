@@ -1,0 +1,47 @@
+/* Plan → Month: "This week" card + month grid of run days. */
+.po-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.po-week, .po-month { display: grid; gap: 14px; }
+.po-pill { font-size: 13px; padding: 4px 10px; border-radius: 999px; background: var(--line); color: var(--fg); }
+.po-big { margin: 0; font-size: 18px; color: var(--muted); }
+.po-big b { font-size: 40px; color: var(--fg); margin-right: 6px; line-height: 1; }
+.po-streak { color: var(--warn); font-weight: 700; }
+.po-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.po-day { display: grid; justify-items: center; gap: 6px; }
+.po-dow { color: var(--muted); font-size: 12px; font-weight: 600; text-align: center; }
+.po-dot { width: 40px; height: 40px; max-width: 100%; aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center;
+  font-weight: 600; font-variant-numeric: tabular-nums; background: var(--line); color: var(--muted); }
+.po-dot.is-ran { background: var(--ok); color: #fff; }
+.po-dot.is-planned { background: transparent; border: 2px dashed var(--faint); color: var(--fg); }
+.po-dot.is-missed { background: transparent; border: 2px dashed var(--bad); color: var(--muted); }
+.po-dot.is-today { outline: 2px solid var(--run); outline-offset: 2px; }
+.po-foot { align-items: flex-end; }
+.po-sum { font-weight: 700; white-space: nowrap; }
+
+.po-nav { display: flex; align-items: center; gap: 4px; }
+.po-month-label { background: none; border: 0; color: var(--fg); font-size: 18px; font-weight: 700; padding: 4px; cursor: pointer; }
+.po-link { color: var(--run); font-weight: 600; font-size: 14px; }
+.po-summary { margin: -6px 0 0; }
+.po-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)) 40px; gap: 6px 4px; align-items: center; }
+.po-grid .po-wk { text-align: center; font-size: 13px; color: var(--muted); border-left: 1px solid var(--line); align-self: stretch;
+  display: grid; place-items: center; }
+.po-grid .po-wk.is-kept { color: var(--ok); font-weight: 700; }
+.po-cell { justify-self: center; width: 38px; max-width: 100%; aspect-ratio: 1; border-radius: 50%; border: 0; display: grid; place-items: center;
+  background: transparent; color: var(--fg); font: inherit; font-size: 14px; font-variant-numeric: tabular-nums; cursor: pointer; padding: 0; }
+.po-cell.is-blank { cursor: default; }
+.po-cell.is-future, .po-cell.is-rest { color: var(--faint); }
+.po-cell.is-planned { border: 2px dashed var(--faint); color: var(--fg); }
+.po-cell.is-missed { border: 2px dashed var(--bad); color: var(--muted); }
+.po-cell.is-today { outline: 2px solid var(--run); outline-offset: 2px; font-weight: 700; }
+.po-cell.is-loading { opacity: .5; }
+.lv-1 { border: 2px solid var(--run); }
+.po-cell.lv-1 { background: transparent; }
+.lv-2 { background: color-mix(in srgb, var(--run) 35%, transparent); }
+.lv-3 { background: color-mix(in srgb, var(--run) 65%, transparent); }
+.lv-4 { background: var(--run); color: #fff; }
+.po-cell.lv-3, .po-cell.lv-4 { color: #fff; font-weight: 700; }
+.po-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; }
+.po-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.po-key { width: 14px; height: 14px; border-radius: 50%; display: inline-block; box-sizing: border-box; }
+.po-key.is-planned { border: 2px dashed var(--faint); }
+.po-key.is-missed { border: 2px dashed var(--bad); }
+.pager { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 4px; }

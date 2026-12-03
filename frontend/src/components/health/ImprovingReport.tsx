@@ -1,7 +1,9 @@
+import { useState } from 'react'
 import { dayMonth } from '../../lib/format'
 import { errorText } from '../../lib/queries'
 import { useImprovingReport, type ImprovingChange, type ImprovingReport as Report, type ImprovingRun } from '../../lib/improving'
 import { CardHead } from '../Kit'
+import { Pager, pageCount, pageOf } from '../Pager'
 import { Empty, ErrorState, Skeleton } from '../States'
 import { InfoButton } from './InfoButton'
 
@@ -93,27 +95,13 @@ function ReportView({ r }: { r: Report }) {
       </section>
 
       <section className="card stack">
-        <CardHead title="Every run" sub="Pace, heart rate and metres per heartbeat come from the running parts only." />
-        <div className="imp-table">
-          <table>
-            <thead><tr><th>Date</th><th>Total</th><th>Running</th><th>Pace</th><th>HR</th><th>Max</th><th>m/beat</th><th>Z2</th><th>Z4–5</th></tr></thead>
-            <tbody>
-              {r.runs.slice().reverse().map((x, i) => (
-                <tr key={`${x.date}-${i}`} className={x.short ? 'is-short' : undefined}>
-                  <td>{dayMonth(x.date)}</td><td>{Math.round(x.total_min)} min</td><td>{x.run_min.toFixed(1)} min</td>
-                  <td>{pace(x.run_pace_s)}</td><td>{x.run_hr ?? '—'}</td><td>{x.max_hr ?? '—'}</td>
-                  <td>{x.m_per_beat?.toFixed(2) ?? '—'}</td><td>{x.z2_pct ?? '—'}%</td><td>{x.z45_pct ?? '—'}%</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <CardHead title="Every run" sub="Pace, heart rate and metres per heartbeat come from the running parts only. Newest first." />
+        <EveryRun runs={r.runs} />
         <p className="muted small">
           Grey rows are runs under 10 minutes; they're kept in.
           {r.excluded_indoor > 0 && ` ${r.excluded_indoor} treadmill ${r.excluded_indoor === 1 ? 'run is' : 'runs are'} left out: indoors the watch's pace isn't reliable.`}
         </p>
       </section>
-
       <section className="card stack">
         <CardHead title="What will show you're improving" />
         <ul className="imp-next small">
@@ -197,5 +185,31 @@ function ZoneBars({ runs }: { runs: ImprovingRun[] }) {
         )
       })}
     </svg>
+  )
+}
+
+const RUNS_PER_PAGE = 12
+
+function EveryRun({ runs }: { runs: ImprovingRun[] }) {
+  const [page, setPage] = useState(1)
+  const newest = runs.slice().reverse()
+  return (
+    <>
+      <div className="imp-table">
+        <table>
+          <thead><tr><th>Date</th><th>Total</th><th>Running</th><th>Pace</th><th>HR</th><th>Max</th><th>m/beat</th><th>Z2</th><th>Z4–5</th></tr></thead>
+          <tbody>
+            {pageOf(newest, page, RUNS_PER_PAGE).map((x, i) => (
+              <tr key={`${x.date}-${i}`} className={x.short ? 'is-short' : undefined}>
+                <td>{dayMonth(x.date)}</td><td>{Math.round(x.total_min)} min</td><td>{x.run_min.toFixed(1)} min</td>
+                <td>{pace(x.run_pace_s)}</td><td>{x.run_hr ?? '—'}</td><td>{x.max_hr ?? '—'}</td>
+                <td>{x.m_per_beat?.toFixed(2) ?? '—'}</td><td>{x.z2_pct ?? '—'}%</td><td>{x.z45_pct ?? '—'}%</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <Pager page={page} pages={pageCount(newest.length, RUNS_PER_PAGE)} onChange={setPage} label="Run pages" />
+    </>
   )
 }

@@ -21,15 +21,17 @@
  */
 
 import { useMemo, useState } from 'react'
-import { useQuery, useMutation } from '@tanstack/react-query'
+import { keepPreviousData, useQuery, useMutation } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { api } from '../lib/auth'
 import { dur, pace as fmtPace } from '../lib/format'
 import { PageHeader } from '../components/PageHeader'
 import { ErrorState, Loading, Skeleton } from '../components/States'
 import { CompareChart } from '../components/activity/CompareChart'
+import { Pager, pageCount } from '../components/Pager'
 
 const MAX_COMPARE = 4
+const PAGE_SIZE = 20
 
 type Metrics = {
   run_distance_m: number
@@ -312,12 +314,14 @@ export default function Activities() {
   const [sport, setSport] = useState<string>('')
   const [ranOnly, setRanOnly] = useState(true)
   const [picked, setPicked] = useState<number[]>([])
+  const [page, setPage] = useState(1)
 
   const query = useQuery<Page>({
-    queryKey: ['activities', sport, ranOnly],
+    queryKey: ['activities', sport, ranOnly, page],
     queryFn: () => api(
-      `/activities/?page_size=50${sport ? `&sport=${sport}` : ''}${ranOnly ? '&ran=true' : ''}`,
+      `/activities/?page_size=${PAGE_SIZE}&page=${page}${sport ? `&sport=${sport}` : ''}${ranOnly ? '&ran=true' : ''}`,
     ),
+    placeholderData: keepPreviousData,
   })
 
   const rows = query.data?.results ?? []
@@ -346,7 +350,7 @@ export default function Activities() {
         <button
           type="button"
           className={`chip-btn ${ranOnly ? 'on' : ''}`}
-          onClick={() => setRanOnly((v) => !v)}
+          onClick={() => { setRanOnly((v) => !v); setPage(1) }}
         >
           Runs with running in them
         </button>
@@ -355,7 +359,7 @@ export default function Activities() {
             key={s}
             type="button"
             className={`chip-btn ${sport === s ? 'on' : ''}`}
-            onClick={() => setSport((current) => (current === s ? '' : s))}
+            onClick={() => { setSport((current) => (current === s ? '' : s)); setPage(1) }}
           >
             {s.replace('_', ' ')}
           </button>
@@ -401,6 +405,8 @@ export default function Activities() {
               />
             ))}
           </ul>
+          <Pager page={page} pages={pageCount(query.data.count, PAGE_SIZE)}
+            onChange={(next) => { setPage(next); window.scrollTo({ top: 0 }) }} label="Activity pages" />
           <p className="small muted act-foot">
             {query.data.count} recorded. Pace and longest block are the running
             parts only — the walking is excluded.

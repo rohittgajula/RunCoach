@@ -6,14 +6,16 @@
  * working — which cannot be answered by a single day, or by a month of future
  * dates with nothing behind them. It needs both halves at once.
  *
- * Three parts, in the order the question gets asked: how far along am I, what
- * does the whole shape look like, and then week by week what actually happened.
+ * In the order the question gets asked: how far along am I (in plain numbers,
+ * not charts — the two charts that used to be here were hard to read), the last
+ * four weeks against the four before, and then week by week what happened.
  */
 
+import { useState } from 'react'
 import { duration, dur, monthDay } from '../../lib/format'
 import { Loading } from '../States'
 import type { ArcWeek, TrainingArc } from '../../lib/types'
-import { BlockChart, VolumeChart } from './ArcChart'
+import { Pager, pageCount, pageOf } from '../Pager'
 import { ArcProgress } from './ArcProgress'
 
 const pct = (value: number, of: number) => (of > 0 ? Math.min(100, (value / of) * 100) : 0)
@@ -29,7 +31,7 @@ function Standing({ arc }: { arc: TrainingArc }) {
 
   return (
     <section className="card arc-standing">
-      <p className="arc-standing-lab">Longest unbroken run</p>
+      <p className="arc-standing-lab">Longest run without a walk break</p>
       <p className="arc-standing-big num">
         {best > 0 ? duration(best) : '—'}
         {target > 0 && <span className="arc-standing-of"> of {duration(target)}</span>}
@@ -51,6 +53,11 @@ function Standing({ arc }: { arc: TrainingArc }) {
           ? <>Target: {arc.goal.label}{arc.goal.date ? ` on ${monthDay(arc.goal.date)}` : ''}</>
           : <>Next milestone: {arc.goal.label}
               {arc.goal.rung ? ` · rung ${arc.goal.rung} of ${arc.goal.rungs}` : ''}</>}
+      </p>
+      <p className="arc-standing-note muted small">
+        Your best stretch of running before you had to walk{target > 0 ? `, against the ${duration(target)} the plan builds toward` : ''}.
+        {now > 0 ? ` Your latest week's longest stretch was ${duration(now)}.` : ''} It grows mostly on
+        the long run, a little at a time; you don't need to chase it on every run.
       </p>
       {regaining && (
         <p className="arc-standing-note">
@@ -134,47 +141,37 @@ function Totals({ weeks }: { weeks: ArcWeek[] }) {
   )
 }
 
-function WeekRow({ week, peakRunS }: { week: ArcWeek; peakRunS: number }) {
-  const settled = week.past || week.current
-  const doneW = pct(week.done.run_s, peakRunS)
-  const planW = pct(week.planned.run_s, peakRunS)
-  const nothing = settled && !week.done.runs && !week.done.gym && !week.planned.runs
+const WEEKS_PER_PAGE = 6
 
+/** Finished weeks, newest first, as plain numbers: what was planned and what was done. */
+function WeekTable({ weeks }: { weeks: ArcWeek[] }) {
+  const [page, setPage] = useState(1)
+  const pages = pageCount(weeks.length, WEEKS_PER_PAGE)
+  if (!weeks.length) return null
   return (
-    <li className={`arc-week ${week.current ? 'is-now' : ''} ${week.past ? 'is-past' : 'is-ahead'}`}>
-      <div className="arc-week-when">
-        <b>{monthDay(week.start)}</b>
-        <span className="muted">{week.current ? 'this week' : week.past ? 'done' : 'ahead'}</span>
+    <section className="card arc-card">
+      <h2 className="arc-h">Week by week</h2>
+      <p className="muted small">Running only, walks left out. Newest first.</p>
+      <div className="table-wrap">
+        <table className="review-table rl-table">
+          <thead>
+            <tr><th>Week of</th><th>Runs</th><th>Running</th><th>Km</th><th>Longest stretch</th></tr>
+          </thead>
+          <tbody>
+            {pageOf(weeks, page, WEEKS_PER_PAGE).map((w) => (
+              <tr key={w.start} className={w.current ? 'is-latest' : ''}>
+                <td>{monthDay(w.start)}{w.current ? ' (now)' : ''}</td>
+                <td className={w.missed > 0 ? 'rl-bad' : ''}>{w.planned.runs ? `${w.done.runs}/${w.planned.runs}` : w.done.runs}</td>
+                <td>{w.done.run_s > 0 ? dur(w.done.run_s) : '--'}</td>
+                <td>{w.done.run_m > 0 ? (w.done.run_m / 1000).toFixed(1) : '--'}</td>
+                <td>{w.done.longest_run_s > 0 ? duration(w.done.longest_run_s) : '--'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
-
-      <div className="arc-week-track" aria-hidden="true">
-        {planW > 0 && <i className="arc-week-plan" style={{ width: `${planW}%` }} />}
-        {doneW > 0 && <i className="arc-week-done" style={{ width: `${doneW}%` }} />}
-      </div>
-
-      <div className="arc-week-figs">
-        {nothing ? (
-          <span className="arc-week-empty">nothing recorded</span>
-        ) : (
-          <>
-            <span className="num">
-              {settled && week.done.run_s > 0 ? dur(week.done.run_s) : dur(week.planned.run_s)}
-            </span>
-            {(settled ? week.done.longest_run_s : week.planned.block_s) > 0 && (
-              <span className="arc-week-block num">
-                {duration(settled ? week.done.longest_run_s : week.planned.block_s)} block
-              </span>
-            )}
-            {(settled ? week.done.gym : week.planned.gym) > 0 && (
-              <span className="arc-week-gym">
-                {settled ? week.done.gym : week.planned.gym} gym
-              </span>
-            )}
-            {week.missed > 0 && <span className="arc-week-missed">{week.missed} missed</span>}
-          </>
-        )}
-      </div>
-    </li>
+      <Pager page={page} pages={pages} onChange={setPage} label="Weeks" />
+    </section>
   )
 }
 
@@ -202,11 +199,8 @@ export function ArcView({
     )
   }
 
-  const best = arc.weeks[arc.weeks.length - 1].best_run_s
-  // Newest first on the past side reads better than a scroll back through
-  // October: what you did last week is what you want to see first.
-  const past = arc.weeks.filter((w) => w.past).slice().reverse()
-  const ahead = arc.weeks.filter((w) => !w.past)
+  // Newest first: what you did last week is what you want to see first.
+  const past = arc.weeks.filter((w) => w.past || w.current).slice().reverse()
 
   return (
     <div className="arc">
@@ -214,34 +208,17 @@ export function ArcView({
 
       <Totals weeks={arc.weeks} />
 
-      <section className="card arc-card">
-        <BlockChart weeks={arc.weeks} bestS={best} />
-      </section>
-
-      <section className="card arc-card">
-        <VolumeChart weeks={arc.weeks} />
-        {arc.notes.length > 0 && (
+      {arc.notes.length > 0 && (
+        <section className="card arc-card">
           <ul className="arc-notes">
             {arc.notes.map((note) => <li key={note}>{note}</li>)}
           </ul>
-        )}
-      </section>
+        </section>
+      )}
 
       <ArcProgress />
 
-      <section className="card arc-card">
-        <h2 className="arc-h">Ahead</h2>
-        <ul className="arc-weeks">
-          {ahead.map((w) => <WeekRow key={w.start} week={w} peakRunS={arc.peak.run_s} />)}
-        </ul>
-      </section>
-
-      <section className="card arc-card">
-        <h2 className="arc-h">Behind</h2>
-        <ul className="arc-weeks">
-          {past.map((w) => <WeekRow key={w.start} week={w} peakRunS={arc.peak.run_s} />)}
-        </ul>
-      </section>
+      <WeekTable weeks={past} />
     </div>
   )
 }
