@@ -2,7 +2,7 @@ import { Fragment, lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, 
 import { useNavigate } from 'react-router-dom'
 import { ActivityCardView, WorkoutCard } from '../components/Cards'
 import { ChipButton } from '../components/ChipButton'
-import { PlanOverview } from '../components/plan/PlanOverview'
+import { MonthView } from '../components/calendar/MonthView'
 import { ActivitySheet, WorkoutSheet } from '../components/DetailSheets'
 import { UpcomingAdjustments } from '../components/adjust/UpcomingAdjustments'
 import { WeatherSwapChips } from '../components/weather/WeatherSwapChip'
@@ -54,7 +54,7 @@ export default function Calendar() {
   const [openWorkout, setOpenWorkout] = useState<Workout | null>(null)
   const [openActivity, setOpenActivity] = useState<ActivityCard | null>(null)
   const [toast, setToast] = useState('')
-  // Opens on the month: this week, then the month's run days (what he asked to see first).
+  // Opens on the month view.
   const [view, setView] = useState<CalView>('month')
   const [planOpen, setPlanOpen] = useState(false)
   const [weekEdit, setWeekEdit] = useState<{ week: CalWeek; open: boolean } | null>(null)
@@ -239,9 +239,8 @@ export default function Calendar() {
       )}
 
       {view === 'month' && (
-        <PlanOverview
+        <MonthView
           today={today}
-          weeks={arc.data?.weeks}
           onWorkout={setOpenWorkout}
           onActivity={setOpenActivity}
           onGuide={launch.guide}

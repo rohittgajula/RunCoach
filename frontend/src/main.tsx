@@ -28,7 +28,7 @@ import './styles/r19.css'
 import './styles/r23.css'
 import './styles/improving.css'
 import './styles/runblocks.css'
-import './styles/planoverview.css'
+import './styles/pager.css'
 import './styles/motion.css'
 
 // Before the first paint, so a dark-theme device never flashes white.
