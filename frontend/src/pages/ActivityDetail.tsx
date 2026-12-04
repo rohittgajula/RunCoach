@@ -22,6 +22,7 @@ import { ErrorState, Loading, Skeleton } from '../components/States'
 import { BlockStrip, RunChart, clock, type Block, type SeriesPoint } from '../components/activity/RunChart'
 import { RunMapSection } from '../components/map/RunMapSection'
 import { RunBlocks } from '../components/activity/RunBlocks'
+import { RunAnalysisSection } from '../components/runlog/RunOverviewCard'
 import { RunShareButton } from '../components/share/RunShareButton'
 
 type Metrics = {
@@ -195,6 +196,8 @@ export default function ActivityDetail() {
           <section className="card">
             <RunBlocks segments={blocks as never} avgRunHr={m!.avg_run_hr} page />
           </section>
+
+          {id && <RunAnalysisSection activityId={Number(id)} page />}
 
           <section className="card">
             <div className="row">

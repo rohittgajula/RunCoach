@@ -55,6 +55,8 @@ def actual_json(activity: Activity) -> dict:
         "longest_run_s": _round(metrics.longest_run_s) if metrics else None,
         "avg_hr": activity.avg_hr,
         "max_hr": activity.max_hr,
+        # Average while running only: walks and pauses left out.
+        "avg_run_hr": metrics.avg_run_hr if metrics else None,
         "avg_cadence_spm": _round(metrics.avg_run_cadence_spm) if metrics
         else _round(activity.avg_cadence_spm),
         "avg_pace_s_per_km": _round(metrics.run_pace_s_per_km) if metrics else None,

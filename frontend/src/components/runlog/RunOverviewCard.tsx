@@ -1,31 +1,40 @@
 import { useState } from 'react'
 import { pace } from '../../lib/format'
-import { useTodayRunOverview, type WindowStats } from '../../lib/runLog'
+import { useRunOverview, useTodayRunOverview, type RunOverview, type WindowStats } from '../../lib/runLog'
 import { CardHead } from '../Kit'
 import { Notes, mmss } from './Notes'
 
 const KIND: Record<string, string> = { run: 'Run', walk: 'Walk', stop: 'Pause' }
+type Ready = Extract<RunOverview, { available: true }>
 
-/** Today, after a run: the blocks, anything unusual, and last 7 / 15 / 30 days. */
-export function RunOverviewCard() {
-  const q = useTodayRunOverview()
+/** The analysis itself: how it went block by block, anything unusual, what to change,
+ *  and this run against the last 7 / 15 / 30 days. Shared by Today and the run screens. */
+export function RunOverviewBody({ o, thisLabel = 'Today' }: { o: Ready; thisLabel?: string }) {
   const [open, setOpen] = useState(false)
-  const o = q.data
-  if (!o || !o.available) return null
   const t = o.this_run
-  const runNo = { n: 0 }
   const windows = o.windows
   const cell = (w: WindowStats, v: string) => (w.runs ? v : '--')
+  let runNo = 0
   return (
-    <section className="card stack rl-overview" aria-label="Today's run, explained">
-      <CardHead
-        title="Today’s run, explained"
-        sub={`${t.running_min.toFixed(1)} min running · running HR ${t.running_hr ?? '--'} · ${pace(t.pace)} /km`}
-      />
+    <div className="stack">
+      {(o.coach?.length ?? 0) > 0 && (
+        <div>
+          <span className="lbl">How it went</span>
+          <Notes items={o.coach!} />
+        </div>
+      )}
       <div>
         <span className="lbl">Anything unusual?</span>
         <Notes items={o.checks} />
       </div>
+      {(o.tips?.length ?? 0) > 0 && (
+        <div>
+          <span className="lbl">What to change</span>
+          <ol className="rl-tips">
+            {o.tips!.map((tip, i) => <li key={i}><b>{tip.title}</b>{tip.text ? ` ${tip.text}` : ''}</li>)}
+          </ol>
+        </div>
+      )}
       <div>
         <span className="lbl">Against your recent runs</span>
         <Notes items={o.compared} />
@@ -35,7 +44,7 @@ export function RunOverviewCard() {
           <thead>
             <tr>
               <th />
-              <th>Today</th>
+              <th>{thisLabel}</th>
               {windows.map((w) => <th key={w.days}>{w.days} days<span className="muted block rl-runs">{w.runs} run{w.runs === 1 ? '' : 's'}</span></th>)}
             </tr>
           </thead>
@@ -48,7 +57,7 @@ export function RunOverviewCard() {
           </tbody>
         </table>
       </div>
-      <p className="muted small">Averages of your outdoor runs in the days before today. Minutes for time, bpm for HR, min/km for pace.</p>
+      <p className="muted small">Averages of your outdoor runs in the days before this one. Minutes for time, bpm for HR, min/km for pace.</p>
       {open && (
         <div className="table-wrap">
           <table className="review-table rl-table">
@@ -56,7 +65,7 @@ export function RunOverviewCard() {
             <tbody>
               {o.blocks.map((b, i) => (
                 <tr key={i} className={b.kind === 'run' ? 'is-run' : ''}>
-                  <td>{b.kind === 'run' ? `${KIND.run} ${++runNo.n}` : KIND[b.kind] ?? b.kind}</td>
+                  <td>{b.kind === 'run' ? `${KIND.run} ${++runNo}` : KIND[b.kind] ?? b.kind}</td>
                   <td>{mmss(b.duration_s)}</td>
                   <td>{b.hr_start ?? '--'} → {b.hr_end ?? '--'}</td>
                   <td className={b.kind === 'run' && (b.hr_max ?? 0) > o.ceiling ? 'rl-bad' : ''}>{b.hr_max ?? '--'}</td>
@@ -70,6 +79,37 @@ export function RunOverviewCard() {
       <button type="button" className="see-details" aria-expanded={open} onClick={() => setOpen(!open)}>
         {open ? 'Hide the blocks' : 'Show every run and walk block'}
       </button>
+    </div>
+  )
+}
+
+/** Today, after a run. */
+export function RunOverviewCard() {
+  const q = useTodayRunOverview()
+  const o = q.data
+  if (!o || !o.available) return null
+  const t = o.this_run
+  return (
+    <section className="card stack rl-overview" aria-label="Today's run, explained">
+      <CardHead
+        title="Today’s run, explained"
+        sub={`${t.running_min.toFixed(1)} min running · running HR ${t.running_hr ?? '--'} · ${pace(t.pace)} /km`}
+      />
+      <RunOverviewBody o={o} />
+    </section>
+  )
+}
+
+/** A run screen (activity page or sheet): the same analysis for that run. */
+export function RunAnalysisSection({ activityId, page = false }: { activityId: number; page?: boolean }) {
+  const q = useRunOverview(activityId)
+  const o = q.data
+  if (!o || !o.available) return null
+  const Heading = page ? 'h2' : 'h3'
+  return (
+    <section className={page ? 'card stack rl-overview' : 'detail-section rl-overview'}>
+      <Heading className={page ? 'kit-title' : undefined}>This run, explained</Heading>
+      <RunOverviewBody o={o} thisLabel="This run" />
     </section>
   )
 }

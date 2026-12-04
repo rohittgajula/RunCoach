@@ -92,6 +92,45 @@ def run_log_view(request):
                      "story": rl.progress_story(rows, ceiling)})
 
 
+PREV_WINDOW_H = 16
+
+
+def _context(athlete, activity) -> dict:
+    """What came before the run: an earlier workout, the night's sleep, Body Battery,
+    resting HR against the week before. Every field may be missing."""
+    from apps.ingest.models import DailyMetrics
+
+    tz = ZoneInfo(athlete.timezone or "UTC")
+    start = activity.started_at
+    prev = (Activity.objects.filter(athlete=athlete, started_at__lt=start,
+                                    started_at__gte=start - dt.timedelta(hours=PREV_WINDOW_H))
+            .exclude(pk=activity.pk).order_by("-started_at").first())
+    prev_json = None
+    if prev:
+        minutes = round((prev.total_timer_s or prev.total_elapsed_s or 0) / 60)
+        walk = "walk" in (prev.sport or "")
+        if minutes >= 10 and not (walk and minutes < 45):
+            ended = prev.started_at + dt.timedelta(seconds=prev.total_elapsed_s or prev.total_timer_s or 0)
+            prev_json = {"sport": (prev.sport or "workout").lower(), "minutes": minutes,
+                         "hours_before": max(1, round((start - ended).total_seconds() / 3600)),
+                         "max_hr": prev.max_hr}
+    day = DailyMetrics.objects.filter(athlete=athlete, metric_date=activity.local_date).first()
+    week = list(DailyMetrics.objects.filter(
+        athlete=athlete, metric_date__lt=activity.local_date,
+        metric_date__gte=activity.local_date - dt.timedelta(days=7), resting_hr__isnull=False)
+        .values_list("resting_hr", flat=True))
+    return {
+        "prev": prev_json,
+        "start_hour": start.astimezone(tz).hour,
+        "bb_high": day.body_battery_high if day else None,
+        "sleep_s": day.sleep_seconds if day else None,
+        "awake_s": day.awake_seconds if day else None,
+        "sleep_score": day.sleep_score if day else None,
+        "rhr": day.resting_hr if day else None,
+        "rhr_avg": round(sum(week) / len(week), 1) if week else None,
+    }
+
+
 def overview_for(athlete, activity) -> dict:
     ceiling = ceiling_for(athlete)
     records, runs = _records(activity), _run_segments(activity)
@@ -103,7 +142,17 @@ def overview_for(athlete, activity) -> dict:
                "pace": round(s.avg_pace_s_per_km) if s.avg_pace_s_per_km else None}
               for s in activity.segments.all().order_by("index") if s.duration_s >= 20]
     windows = rl.compare_windows(this, history)
+    # Same blocks (and so the same "Run N" numbers) as the block table above.
+    run_segs = [s for s in activity.segments.all().order_by("index")
+                if s.kind == "run" and s.duration_s >= 20]
+    coach_runs = [{"n": i + 1, "duration_s": s.duration_s,
+             "pace": s.avg_pace_s_per_km, "cadence": s.avg_cadence_spm,
+             "hr_start": s.hr_start, "hr_end": s.hr_end, "hr_max": s.hr_max,
+             "climbing": rl.block_climbing(records, s.start_offset_s, s.duration_s)}
+            for i, s in enumerate(run_segs)]
+    coach = rl.coach_notes(coach_runs, ceiling, _context(athlete, activity))
     return {
+        "coach": coach["notes"], "tips": coach["tips"],
         "available": True, "activity_id": activity.pk, "date": this["date"], "ceiling": ceiling,
         "this_run": this, "blocks": blocks, "windows": windows,
         "checks": rl.overview_checks(spike_list=rl.spikes(records, runs), pause_list=rl.pauses(records),

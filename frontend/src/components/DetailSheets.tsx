@@ -17,6 +17,7 @@ import { Loading } from './States'
 import { StepsList } from './StepsList'
 import { WeatherBlock } from './weather/WeatherBlock'
 import { RunBlocks } from './activity/RunBlocks'
+import { RunAnalysisSection } from './runlog/RunOverviewCard'
 import { HrModeCard } from './plan/HrModeCard'
 import { RunModeSwitch } from './plan/RunModeSwitch'
 import { BuzzAbove } from './plan/BuzzAbove'
@@ -110,6 +111,7 @@ export function WorkoutSheet({ workout, onClose }: { workout: Workout | null; on
           {done ? (
             <>
               <WorkoutResult workout={w} />
+              {w.actual?.activity_id != null && <RunAnalysisSection activityId={w.actual.activity_id} />}
               {w.actual?.activity_id != null && <RunMapSection activityId={w.actual.activity_id} />}
             </>
           ) : (
@@ -368,6 +370,7 @@ export function ActivitySheet({ activity, onClose }: { activity: ActivityCard | 
                 <p className="muted small">Average includes the walks. "While running" is the running parts only.</p>
               </section>
               <RunBlocks segments={segments} avgRunHr={detail.data.metrics?.avg_run_hr ?? null} />
+              {a && <RunAnalysisSection activityId={a.id} />}
               {segments.length > 0 && (
                 <section className="detail-section">
                   <h3>Splits</h3>

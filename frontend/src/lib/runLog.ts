@@ -26,6 +26,10 @@ export type RunOverview =
       available: true; activity_id: number; date: ISODate; ceiling: number
       this_run: RunRow; blocks: RunBlock[]; windows: WindowStats[]
       checks: Note[]; compared: Note[]
+      /** Block by block, and what came before the run. */
+      coach?: Note[]
+      /** What to change next time. */
+      tips?: Array<{ title: string; text: string }>
     }
 
 async function optional<T>(path: string): Promise<T | null> {
@@ -40,6 +44,15 @@ async function optional<T>(path: string): Promise<T | null> {
 /** Health → Progress: every outdoor run, running parts only, plus the story in words. */
 export const useRunLog = () =>
   useQuery({ queryKey: ['run-log'], queryFn: () => optional<RunLog>('/progress/runs/'), staleTime: 5 * 60_000 })
+
+/** A run screen: the same overview for one activity. */
+export const useRunOverview = (activityId: number | null) =>
+  useQuery({
+    queryKey: ['run-overview', activityId],
+    queryFn: () => optional<RunOverview>(`/activities/${activityId}/overview/`),
+    enabled: activityId != null,
+    staleTime: 5 * 60_000,
+  })
 
 /** Today: the after-run overview for today's newest outdoor run. */
 export const useTodayRunOverview = () =>

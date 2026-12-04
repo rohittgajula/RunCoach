@@ -87,3 +87,40 @@ def test_run_log_and_overview_endpoints(api, athlete):
     assert [w["runs"] for w in ov["windows"]] == [1, 2, 3]
     assert any("sensor glitch" in c["title"] for c in ov["checks"])
     assert api.get(f"/api/activities/{act.pk}/overview/").json()["activity_id"] == act.pk
+    assert "coach" in ov and "tips" in ov
+
+
+RUNS_TODAY = [
+    dict(n=1, duration_s=210, pace=711, cadence=156, hr_start=118, hr_end=132, hr_max=133, climbing=False),
+    dict(n=2, duration_s=204, pace=657, cadence=164, hr_start=117, hr_end=145, hr_max=145, climbing=False),
+    dict(n=3, duration_s=174, pace=647, cadence=155, hr_start=108, hr_end=142, hr_max=145, climbing=True),
+    dict(n=4, duration_s=174, pace=627, cadence=158, hr_start=120, hr_end=138, hr_max=141, climbing=False),
+]
+
+
+def test_coach_notes_pace_jump_effort_to_copy_and_limiter():
+    out = rl.coach_notes(RUNS_TODAY, 148, {})
+    titles = [n["title"] for n in out["notes"]]
+    assert titles[0] == "Run 4 was 12% faster than Run 1."
+    assert "Run 2 and Run 3 were faster too." in out["notes"][0]["text"]
+    assert "Run 1 is the effort to copy." in titles
+    assert "HR was still climbing when Run 3 ended." in titles
+    assert "Your HR never went above 145." in titles
+    assert out["tips"][0]["title"].startswith("Hold Run 1's speed")
+
+
+def test_coach_notes_context():
+    ctx = dict(prev=dict(sport="cycling", minutes=16, hours_before=8, max_hr=153), start_hour=5,
+               bb_high=46, sleep_s=25440, awake_s=3480, sleep_score=72, rhr=63, rhr_avg=60)
+    out = rl.coach_notes(RUNS_TODAY, 148, ctx)
+    text = " ".join(n["title"] for n in out["notes"])
+    assert "You cycled 16 min" in text and "Body Battery only reached 46" in text
+    assert "Sleep was short or broken." in text and "Resting HR was 63" in text
+    tips = " ".join(t["title"] for t in out["tips"])
+    assert "Don't cycle the evening before" in tips and "snack" in tips
+
+
+def test_even_run_gets_no_pace_warning():
+    even = [dict(r, pace=700, hr_end=130, climbing=False) for r in RUNS_TODAY]
+    out = rl.coach_notes(even, 148, {"start_hour": 9, "bb_high": 80})
+    assert not any("faster" in n["title"] for n in out["notes"]) and out["tips"] == []

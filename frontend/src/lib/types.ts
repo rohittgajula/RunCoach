@@ -174,6 +174,8 @@ export type WorkoutActual = {
   longest_run_s: number | null
   avg_hr: number | null
   max_hr: number | null
+  /** Average HR while running only (walks and pauses left out). */
+  avg_run_hr?: number | null
   avg_cadence_spm: number | null
   avg_pace_s_per_km: number | null
   time_in_zone: Partial<Record<Zone, number>> | null

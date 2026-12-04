@@ -90,6 +90,7 @@ export function ActualVsPlanned({
           <Stat label="Walk" value={kmShort(actual.walk_distance_m)} unit="km" />
           <Stat label="Longest run" value={longest(actual.longest_run_s)} sub="continuous" />
           <Stat label="Avg HR" value={actual.avg_hr != null ? String(Math.round(actual.avg_hr)) : '--'} unit="bpm" sub={actual.max_hr ? `max ${Math.round(actual.max_hr)}` : undefined} />
+          <Stat label="Running HR" value={actual.avg_run_hr != null ? String(Math.round(actual.avg_run_hr)) : '--'} unit="bpm" sub="while running" />
           <Stat label="Cadence" value={actual.avg_cadence_spm != null ? String(Math.round(actual.avg_cadence_spm)) : '--'} unit="spm" />
           <Stat label="Run pace" value={pace(actual.avg_pace_s_per_km)} unit="/km" />
         </div>

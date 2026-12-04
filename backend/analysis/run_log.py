@@ -269,3 +269,113 @@ def overview_checks(*, spike_list, pause_list, lock_s, above_s, ceiling, blocks)
                       "text": "No sensor jumps, no pauses" + (
                           ", and heart rate stayed under your ceiling." if above_s == 0 else ".")})
     return items
+
+
+# --- Coach notes: what happened block by block, what came before, what to change ----
+
+PACE_JUMP = 0.07          # a run block 7 %+ faster than the first one
+MIN_BLOCK_S = 90          # blocks shorter than this are not compared
+CLIMB_BPM = 3             # last 30 s this much above the 30 s before = still climbing
+SPORT_WORD = {"cycling": "cycled", "road_biking": "cycled", "indoor_cycling": "cycled",
+              "strength_training": "did strength work", "hiking": "hiked",
+              "swimming": "swam", "walking": "walked"}
+
+
+def block_climbing(records: list[dict], start: float, duration: float) -> bool:
+    end = start + duration
+    last = [r["hr"] for r in records if r.get("hr") and end - 30 <= r["t"] < end]
+    before = [r["hr"] for r in records if r.get("hr") and end - 60 <= r["t"] < end - 30]
+    return bool(last and before) and mean(last) - mean(before) >= CLIMB_BPM
+
+
+def coach_notes(runs: list[dict], ceiling: int, context: dict) -> dict:
+    """runs: [{n, duration_s, pace, cadence, hr_start, hr_end, hr_max, climbing}] in
+    order. context: {prev: {sport, minutes, hours_before, max_hr} | None, start_hour,
+    bb_high, sleep_s, awake_s, sleep_score, rhr, rhr_avg}. -> {notes, tips}."""
+    notes, tips = [], []
+    timed = [r for r in runs if r["duration_s"] >= MIN_BLOCK_S and r.get("pace")]
+    ref = timed[0] if timed else None
+    jumps = []
+    if ref:
+        for r in timed[1:]:
+            faster = (ref["pace"] - r["pace"]) / ref["pace"]
+            if faster >= PACE_JUMP:
+                jumps.append((faster, r))
+    if jumps:
+        faster, r = max(jumps, key=lambda j: j[0])
+        cad = ""
+        if ref.get("cadence") and r.get("cadence") and abs(r["cadence"] - ref["cadence"]) >= 4:
+            cad = f", with quicker steps ({round(ref['cadence'])} → {round(r['cadence'])} a minute)"
+        others = [f"Run {j[1]['n']}" for j in jumps if j[1] is not r]
+        more = (f" {' and '.join(others)} {'was' if len(others) == 1 else 'were'} faster too."
+                if others else "")
+        notes.append({
+            "tone": "warn",
+            "title": f"Run {r['n']} was {round(faster * 100)}% faster than Run {ref['n']}.",
+            "text": f"{_pace(ref['pace'])} → {_pace(r['pace'])} per km{cad}, and HR ended at "
+                    f"{r['hr_end']} against {ref['hr_end']}.{more} The faster blocks are where "
+                    "legs tire first; after a warm-up, running feels easier than it is.",
+        })
+        tips.append({"title": f"Hold Run {ref['n']}'s speed in every block.",
+                     "text": "If it feels too easy, that's correct. Speed isn't the goal right "
+                             "now; time on your feet is."})
+    steady = [r for r in timed if r.get("hr_end") and r["hr_end"] <= ceiling - 8
+              and not r.get("climbing")]
+    if steady and (jumps or len(timed) > 1):
+        best = min(steady, key=lambda r: (r["hr_end"] - (r["hr_start"] or r["hr_end"]), r["hr_end"]))
+        notes.append({"tone": "good", "title": f"Run {best['n']} is the effort to copy.",
+                      "text": f"HR {best['hr_start']} → {best['hr_end']} at {_pace(best['pace'])} "
+                              "per km, settled rather than climbing. That's exactly right."})
+    climbing = [r for r in timed if r.get("climbing") and (r.get("hr_end") or 0) >= ceiling - 10]
+    if climbing:
+        r = climbing[0]
+        notes.append({"tone": "warn", "title": f"HR was still climbing when Run {r['n']} ended.",
+                      "text": f"It reached {r['hr_end']}. A block where HR keeps rising is a "
+                              "block run a little too fast for today."})
+    peak = max((r.get("hr_max") or 0 for r in runs), default=0)
+    if peak and peak <= ceiling - 3:
+        notes.append({"tone": "neutral",
+                      "title": f"Your HR never went above {peak}.",
+                      "text": f"That's under your {ceiling} top, so your heart and lungs weren't "
+                              "at their limit. If the run felt hard, it was your legs. That's "
+                              "normal at this stage: heart and lungs adapt in weeks, legs, "
+                              "tendons and bones in months."})
+
+    # Before the run
+    prev = context.get("prev")
+    if prev:
+        word = SPORT_WORD.get(prev["sport"], f"did {prev['sport'].replace('_', ' ')}")
+        hr = f", HR up to {prev['max_hr']}" if prev.get("max_hr") else ""
+        notes.append({"tone": "neutral",
+                      "title": f"You {word} {prev['minutes']} min about {prev['hours_before']} h before.",
+                      "text": f"{prev['minutes']} min{hr}. Your legs started this run "
+                              "already worked."})
+        if prev["sport"] != "walking":
+            tips.append({"title": f"Don't {'cycle' if word == 'cycled' else 'train'} the evening before a run.",
+                         "text": "Keep it for rest days."})
+    bb = context.get("bb_high")
+    hour = context.get("start_hour")
+    if bb is not None and hour is not None and hour < 11 and bb < 50:
+        notes.append({"tone": "warn", "title": f"Body Battery only reached {bb} before the run.",
+                      "text": "You started the day half-charged."})
+        tips.append({"title": "If Body Battery is under about 30 on a run morning, cut the run "
+                              "short or walk it.", "text": ""})
+    sleep_s, awake = context.get("sleep_s"), context.get("awake_s") or 0
+    score = context.get("sleep_score")
+    if sleep_s and ((score is not None and score < 75) or awake >= 45 * 60 or sleep_s < 6.5 * 3600):
+        h, m = divmod(round(sleep_s / 60), 60)
+        bits = [f"{h} h {m:02d} min"]
+        if awake >= 30 * 60:
+            bits.append(f"{round(awake / 60)} min of it awake")
+        if score is not None:
+            bits.append(f"score {score}")
+        notes.append({"tone": "neutral", "title": "Sleep was short or broken.",
+                      "text": ", ".join(bits) + "."})
+    rhr, avg = context.get("rhr"), context.get("rhr_avg")
+    if rhr and avg and rhr - avg >= 3:
+        notes.append({"tone": "neutral", "title": f"Resting HR was {rhr}, {round(rhr - avg)} above your normal.",
+                      "text": "A small sign your body was still recovering."})
+    if hour is not None and hour < 7:
+        tips.append({"title": "Have a small snack 30–45 minutes before early runs,",
+                     "text": "like a banana or toast, if you usually go out without eating."})
+    return {"notes": notes, "tips": tips}
