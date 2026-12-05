@@ -64,6 +64,11 @@ def _garmin_source(workout: PlannedWorkout) -> dict:
         source["hr"]["alerts"] = "high"
         if athlete.watch_alert_hr:
             source["hr"]["alert_hr"] = athlete.watch_alert_hr
+    # Pace warnings on the run blocks: this day's own range, else the setting when on.
+    if workout.pace_slow_s and workout.pace_fast_s:
+        source["hr"]["pace_alert"] = [workout.pace_fast_s, workout.pace_slow_s]
+    elif athlete.watch_pace_alerts and athlete.watch_pace_slow_s and athlete.watch_pace_fast_s:
+        source["hr"]["pace_alert"] = [athlete.watch_pace_fast_s, athlete.watch_pace_slow_s]
     # Heart-rate run/walk: only added when on, so every other payload (and its hash)
     # stays byte-for-byte what it was.
     from .run_mode import workout_hr_mode
@@ -117,6 +122,8 @@ def workout_json(workout: PlannedWorkout, guard_inputs: dict | None = None) -> d
         # "" = follows his setting; "hr" / "time" = switched for this session.
         "run_mode": workout.run_mode or "",
         "alert_hr": workout.alert_hr,
+        "pace_alert": ({"slow_s": workout.pace_slow_s, "fast_s": workout.pace_fast_s}
+                       if workout.pace_slow_s and workout.pace_fast_s else None),
         # R7 §1: morning check-in applied.
         "adjusted_by": workout.adjusted_by or None,
         "original_steps": workout.original_steps,

@@ -199,6 +199,10 @@ export type Athlete = {
   watch_alert_high_only?: boolean
   /** The bpm it buzzes above while running; null = the easy top. */
   watch_alert_hr?: number | null
+  /** Pace warnings on run blocks (watch secondary target), s/km. */
+  watch_pace_alerts?: boolean
+  watch_pace_slow_s?: number | null
+  watch_pace_fast_s?: number | null
   hr_walk_resume?: number
   run_cadence_threshold: number
   available_days: Record<string, boolean>

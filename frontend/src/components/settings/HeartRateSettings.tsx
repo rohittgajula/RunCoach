@@ -85,6 +85,26 @@ export function HeartRateSettings({ draft, set, errors }: { draft: Draft; set: S
       )}
 
       <Toggle
+        label="Pace warnings"
+        hint="On top of the heart-rate alerts: during run blocks the watch also warns when you're slower or faster than your range. Off = no pace warnings at all. Walks never get them."
+        on={draft.watch_pace_alerts}
+        onChange={(v) => set('watch_pace_alerts', v)}
+      />
+      {draft.watch_pace_alerts && (
+        <>
+          <div className="grid-2">
+            <Field label="Slowest (min/km)" hint="e.g. 12:30" error={errors.watch_pace_slow_s}>
+              <input inputMode="numeric" placeholder="12:30" value={draft.watch_pace_slow} onChange={(e) => set('watch_pace_slow', e.target.value)} />
+            </Field>
+            <Field label="Fastest (min/km)" hint="e.g. 10:30" error={errors.watch_pace_fast_s}>
+              <input inputMode="numeric" placeholder="10:30" value={draft.watch_pace_fast} onChange={(e) => set('watch_pace_fast', e.target.value)} />
+            </Field>
+          </div>
+          <p className="muted small">Sent as a second target next to heart rate. Newer Garmin watches warn on both; some only show the pace target without buzzing. Try it on one easy run first.</p>
+        </>
+      )}
+
+      <Toggle
         label="Run by heart rate"
         hint="No fixed run and walk times. Run until your heart rate reaches your easy top (or you feel tired), walk until it comes back down, repeat. Your watch switches you."
         on={draft.run_by_hr}

@@ -145,6 +145,11 @@ class Athlete(models.Model):
     # The number it buzzes above while running (his "slow down" ceiling). Null = the
     # easy top of each step's band.
     watch_alert_hr = models.PositiveSmallIntegerField(null=True, blank=True)
+    # Pace warnings on top of the HR alerts: run blocks also carry a pace range (Garmin
+    # secondary target), so the watch warns when slower or faster. Off = no pace target.
+    watch_pace_alerts = models.BooleanField(default=False)
+    watch_pace_slow_s = models.PositiveSmallIntegerField(null=True, blank=True)   # s/km
+    watch_pace_fast_s = models.PositiveSmallIntegerField(null=True, blank=True)   # s/km
 
     lt_hr = models.PositiveSmallIntegerField(null=True, blank=True)
     lt_pace_s = models.PositiveSmallIntegerField(null=True, blank=True,

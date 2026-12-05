@@ -21,6 +21,7 @@ import { RunAnalysisSection } from './runlog/RunOverviewCard'
 import { HrModeCard } from './plan/HrModeCard'
 import { RunModeSwitch } from './plan/RunModeSwitch'
 import { BuzzAbove } from './plan/BuzzAbove'
+import { PaceWarning } from './plan/PaceWarning'
 import { WorkoutBar } from './WorkoutBar'
 import { RunMapSection } from './map/RunMapSection'
 import { RunShareButton } from './share/RunShareButton'
@@ -151,6 +152,7 @@ export function WorkoutSheet({ workout, onClose }: { workout: Workout | null; on
           ) : null}
           {!done && <RunModeSwitch workout={w} today={todayISO()} />}
           {!done && <BuzzAbove workout={w} today={todayISO()} />}
+          {!done && <PaceWarning workout={w} today={todayISO()} />}
           {done ? null : w.hr_mode ? (
             <HrModeCard mode={w.hr_mode} />
           ) : (

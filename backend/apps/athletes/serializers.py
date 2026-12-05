@@ -10,6 +10,16 @@ from .models import Athlete, default_available_days
 WEEKDAYS = {"0", "1", "2", "3", "4", "5", "6"}
 
 
+
+def pace_range_problem(slow: int, fast: int) -> str | None:
+    """Shared by the setting and the per-day box. s/km."""
+    if not (180 <= fast <= 1200 and 180 <= slow <= 1200):
+        return "Pick paces between 3:00 and 20:00 per km."
+    if slow - fast < 15:
+        return "The slowest pace must be at least 15 s/km slower than the fastest."
+    return None
+
+
 class AthleteSerializer(serializers.ModelSerializer):
     training_days_per_week = serializers.IntegerField(read_only=True)
     zones = serializers.SerializerMethodField()
@@ -157,6 +167,7 @@ class AthleteSerializer(serializers.ModelSerializer):
             "easy_pace_min", "easy_pace_max",
             "hr_easy_min", "hr_easy_max", "hr_ceiling", "hr_easy_custom", "zones_source",
             "run_by_hr", "hr_walk_resume", "watch_alert_high_only", "watch_alert_hr",
+            "watch_pace_alerts", "watch_pace_slow_s", "watch_pace_fast_s",
             "run_cadence_threshold", "available_days", "long_run_day",
             "training_days_per_week", "onboarding_complete", "zones",
             "garmin_connected", "garmin_last_sync", "created_at", "updated_at",
@@ -263,6 +274,14 @@ class AthleteSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError(
                 {"hr_ceiling": "Heart-rate bands must increase: easy min < easy max < ceiling."}
             )
+        slow, fast = current("watch_pace_slow_s"), current("watch_pace_fast_s")
+        if current("watch_pace_alerts") and not (slow and fast):
+            raise serializers.ValidationError(
+                {"watch_pace_slow_s": "Set both the slowest and the fastest pace."})
+        if slow and fast:
+            problem = pace_range_problem(slow, fast)
+            if problem:
+                raise serializers.ValidationError({"watch_pace_slow_s": problem})
         resume = current("hr_walk_resume")
         if resume is not None and not 90 <= resume <= current("hr_easy_max") - 10:
             raise serializers.ValidationError(

@@ -1090,6 +1090,19 @@ export function useSetAlertHr() {
   })
 }
 
+/** One session's pace warning range (both null = back to the setting). */
+export function useSetPaceAlert() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, slow_s, fast_s }: { id: number; slow_s: number | null; fast_s: number | null }) =>
+      api<Workout>(`/workouts/${id}/pace-alert/`, { method: 'POST', ...json({ slow_s, fast_s }) }),
+    onSuccess: (data) => {
+      client.setQueryData(['workout', data.id], data)
+      invalidatePlanData(client)
+    },
+  })
+}
+
 /** ...and for every upcoming easy, long and run/walk session in a week. */
 export function useSetWeekRunMode() {
   const client = useQueryClient()

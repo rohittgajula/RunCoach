@@ -207,9 +207,16 @@ class MeView(APIView):
 
 
 #: Profile fields that change the HR targets inside planned workouts.
+def _watch_alerts(athlete) -> tuple:
+    """Settings that change only the watch copy (not stored steps): a change re-sends."""
+    return (athlete.watch_alert_high_only, athlete.watch_alert_hr, athlete.watch_pace_alerts,
+            athlete.watch_pace_slow_s, athlete.watch_pace_fast_s)
+
+
 HR_SETTING_FIELDS = ("hr_easy_custom", "hr_easy_min", "hr_easy_max", "hr_ceiling",
                      "zones_source", "max_hr", "resting_hr", "run_by_hr", "hr_walk_resume",
-                     "watch_alert_high_only", "watch_alert_hr")
+                     "watch_alert_high_only", "watch_alert_hr",
+                     "watch_pace_alerts", "watch_pace_slow_s", "watch_pace_fast_s")
 
 #: The subset that changes the zones themselves (not just the easy-run range).
 ZONE_FIELDS = ("zones_source", "max_hr", "resting_hr")
@@ -262,7 +269,7 @@ class AthleteDetailView(generics.RetrieveUpdateAPIView):
         settings_before = {k: _column(athlete, k) for k in SETTING_KEYS}
         hr_before = tuple(getattr(athlete, k) for k in HR_SETTING_FIELDS)
         mode_before = athlete.hr_mode()
-        alerts_before = (athlete.watch_alert_high_only, athlete.watch_alert_hr)
+        alerts_before = _watch_alerts(athlete)
         zones_before = tuple(getattr(athlete, k) for k in ZONE_FIELDS)
         rebanded = None
         with transaction.atomic():
@@ -288,7 +295,7 @@ class AthleteDetailView(generics.RetrieveUpdateAPIView):
 
                 rebanded = reband_future_workouts(
                     athlete, resync_all=athlete.hr_mode() != mode_before
-                    or (athlete.watch_alert_high_only, athlete.watch_alert_hr) != alerts_before)
+                    or _watch_alerts(athlete) != alerts_before)
             # Zones themselves moved: recount time-in-zone on past runs so history
             # is measured with the same zones as today.
             if tuple(getattr(athlete, k) for k in ZONE_FIELDS) != zones_before:

@@ -143,6 +143,8 @@ export type Workout = {
   run_mode?: '' | 'hr' | 'time'
   /** This day's "buzz above" bpm; null = the athlete's setting. */
   alert_hr?: number | null
+  /** This day's pace warning range, s/km; null = the setting. */
+  pace_alert?: { slow_s: number; fast_s: number } | null
 
   /** R7 §3 — Garmin upload state (null until sent). */
   garmin_workout_id?: string | number | null

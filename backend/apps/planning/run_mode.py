@@ -54,6 +54,13 @@ def carry_run_modes(athlete, rows) -> int:
     for row in rows:
         if alerts.get(row.date) and not row.alert_hr:
             row.alert_hr = alerts[row.date]      # his "buzz above" for that day stays too
+    paces = {d: (s, f) for d, s, f in PlannedWorkout.objects.filter(
+        athlete=athlete, plan__status="active", status=PlannedWorkout.Status.PLANNED,
+        pace_slow_s__isnull=False, pace_fast_s__isnull=False)
+        .values_list("date", "pace_slow_s", "pace_fast_s")}
+    for row in rows:
+        if row.date in paces and not row.pace_slow_s:
+            row.pace_slow_s, row.pace_fast_s = paces[row.date]
     return carried
 
 
@@ -77,6 +84,13 @@ def sync_run_modes_on_accept(previous, plan, today) -> int:
         if row.alert_hr != alerts[row.date]:
             row.alert_hr = alerts[row.date]
             row.save(update_fields=["alert_hr"])
+    paces = {d: (s, f) for d, s, f in previous.workouts.filter(
+        date__gte=today, status=PlannedWorkout.Status.PLANNED, pace_slow_s__isnull=False
+    ).values_list("date", "pace_slow_s", "pace_fast_s")}
+    for row in plan.workouts.filter(date__in=list(paces), status=PlannedWorkout.Status.PLANNED):
+        if (row.pace_slow_s, row.pace_fast_s) != paces[row.date]:
+            row.pace_slow_s, row.pace_fast_s = paces[row.date]
+            row.save(update_fields=["pace_slow_s", "pace_fast_s"])
     changed = 0
     for row in plan.workouts.filter(date__in=list(current), status=PlannedWorkout.Status.PLANNED):
         want = current[row.date] if row.kind in HR_MODE_KINDS else ""

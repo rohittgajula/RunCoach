@@ -1,4 +1,5 @@
 import type { Athlete, PlanReflow, ZonesSource } from '../../lib/auth'
+import { pace as paceText, parsePace } from '../../lib/format'
 
 /** Everything the Settings form edits, as strings where it is a text input. */
 export type Draft = {
@@ -46,6 +47,9 @@ export type Draft = {
   hr_walk_resume: string
   watch_alert_high_only: boolean
   watch_alert_hr: string
+  watch_pace_alerts: boolean
+  watch_pace_slow: string
+  watch_pace_fast: string
 }
 
 export type SetDraft = <K extends keyof Draft>(key: K, value: Draft[K]) => void
@@ -90,6 +94,9 @@ export const toDraft = (a: Athlete): Draft => ({
   run_by_hr: !!a.run_by_hr,
   watch_alert_high_only: !!a.watch_alert_high_only,
   watch_alert_hr: a.watch_alert_hr == null ? '' : str(a.watch_alert_hr),
+  watch_pace_alerts: !!a.watch_pace_alerts,
+  watch_pace_slow: a.watch_pace_slow_s ? paceText(a.watch_pace_slow_s) : '',
+  watch_pace_fast: a.watch_pace_fast_s ? paceText(a.watch_pace_fast_s) : '',
   hr_walk_resume: str(a.hr_walk_resume ?? 125),
 })
 
@@ -133,6 +140,12 @@ export function toPatch(draft: Draft, athlete: Athlete): Partial<Athlete> & { lo
   if (draft.run_by_hr !== before.run_by_hr) patch.run_by_hr = draft.run_by_hr
   if (draft.watch_alert_high_only !== before.watch_alert_high_only) patch.watch_alert_high_only = draft.watch_alert_high_only
   if (draft.watch_alert_hr !== before.watch_alert_hr) patch.watch_alert_hr = num(draft.watch_alert_hr)
+  if (draft.watch_pace_alerts !== before.watch_pace_alerts) patch.watch_pace_alerts = draft.watch_pace_alerts
+  if (draft.watch_pace_slow !== before.watch_pace_slow || draft.watch_pace_fast !== before.watch_pace_fast) {
+    // Sent together: the server checks the pair.
+    patch.watch_pace_slow_s = draft.watch_pace_slow.trim() ? parsePace(draft.watch_pace_slow) : null
+    patch.watch_pace_fast_s = draft.watch_pace_fast.trim() ? parsePace(draft.watch_pace_fast) : null
+  }
   for (const key of ['hr_easy_min', 'hr_easy_max', 'hr_ceiling', 'hr_walk_resume'] as const) {
     const value = num(draft[key])
     if (draft[key] !== before[key] && value != null) patch[key] = value

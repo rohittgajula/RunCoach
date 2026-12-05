@@ -82,6 +82,40 @@ def workout_alert_hr(request, pk: int):
 
 @api_view(["POST"])
 @permission_classes([IsAuthenticated])
+def workout_pace_alert(request, pk: int):
+    """POST {slow_s, fast_s} (s/km) or both null -> the workout. Pace warnings on this
+    session's run blocks, on top of its HR alerts; null goes back to the setting."""
+    from apps.athletes.serializers import pace_range_problem
+
+    athlete = Athlete.objects.get(user=request.user)
+    slow, fast = request.data.get("slow_s"), request.data.get("fast_s")
+    if slow in ("", None) and fast in ("", None):
+        slow = fast = None
+    else:
+        try:
+            slow, fast = int(slow), int(fast)
+        except (TypeError, ValueError):
+            return Response({"slow_s": "Set both paces, or clear both."},
+                            status=http.HTTP_400_BAD_REQUEST)
+        problem = pace_range_problem(slow, fast)
+        if problem:
+            return Response({"slow_s": problem}, status=http.HTTP_400_BAD_REQUEST)
+    with transaction.atomic():
+        w = PlannedWorkout.objects.select_for_update().filter(athlete=athlete, pk=pk).first()
+        if w is None:
+            return Response(status=http.HTTP_404_NOT_FOUND)
+        if w.status != PlannedWorkout.Status.PLANNED or w.date < athlete.local_today:
+            return Response({"detail": "Only upcoming sessions can change."},
+                            status=http.HTTP_400_BAD_REQUEST)
+        if (w.pace_slow_s, w.pace_fast_s) != (slow, fast):
+            w.pace_slow_s, w.pace_fast_s = slow, fast
+            w.save(update_fields=["pace_slow_s", "pace_fast_s"])
+            resync_on_garmin(athlete, [w.pk])
+    return Response(workout_json(w))
+
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
 def range_run_mode(request):
     """POST {start, end, mode} -> {updated, watch_updated}: every upcoming easy, long and
     run/walk session in [start, end] switches."""

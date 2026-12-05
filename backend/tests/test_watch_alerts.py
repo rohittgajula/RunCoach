@@ -95,3 +95,65 @@ def test_day_number_survives_a_rebuilt_plan(athlete):
                          duration_s=600, load=1, steps=LONG)
     carry_run_modes(athlete, [row])
     assert row.alert_hr == 150
+
+
+# --- Pace warnings (Garmin secondary target) ------------------------------------------
+
+def _run_steps(p):
+    out = []
+    for s in p["workoutSegments"][0]["workoutSteps"]:
+        out.extend(s.get("workoutSteps", [s]))
+    return out
+
+
+def test_pace_added_as_secondary_target_hr_kept():
+    base = {"title": "Long run", "duration_s": 2160, "steps": LONG,
+            "hr": {**HR, "alerts": "high", "alert_hr": 150, "pace_alert": [600, 720]}}
+    steps = _run_steps(build_payload(base))
+    runs = [s for s in steps if s["stepType"]["stepTypeKey"] == "interval"]
+    walks = [s for s in steps if s["stepType"]["stepTypeKey"] != "interval"]
+    assert runs and all(s["targetType"]["workoutTargetTypeKey"] == "heart.rate.zone" for s in runs)
+    assert all(s["targetValueTwo"] == 150.0 for s in runs)
+    assert all(s["secondaryTargetType"]["workoutTargetTypeKey"] == "pace.zone" for s in runs)
+    assert runs[0]["secondaryTargetValueOne"] == round(1000 / 720, 4)    # slow edge first
+    assert runs[0]["secondaryTargetValueTwo"] == round(1000 / 600, 4)
+    assert all("secondaryTargetType" not in s for s in walks)
+
+
+def test_pace_off_leaves_payload_unchanged():
+    base = {"title": "Long run", "duration_s": 2160, "steps": LONG, "hr": HR}
+    assert "secondaryTargetType" not in str(build_payload(base))
+
+
+@pytest.mark.django_db
+def test_pace_setting_validated_and_sent(api, athlete):
+    from apps.planning.presenters import _garmin_source
+
+    assert api.patch("/api/athlete/", {"watch_pace_alerts": True}, format="json").status_code == 400
+    bad = api.patch("/api/athlete/", {"watch_pace_alerts": True, "watch_pace_slow_s": 600,
+                                      "watch_pace_fast_s": 595}, format="json")
+    assert bad.status_code == 400
+    r = api.patch("/api/athlete/", {"watch_pace_alerts": True, "watch_pace_slow_s": 750,
+                                    "watch_pace_fast_s": 630}, format="json")
+    assert r.status_code == 200, r.content
+    athlete.refresh_from_db()
+    w = make_workout(athlete, tomorrow(athlete), kind="RUN_WALK", steps=LONG)
+    assert _garmin_source(w)["hr"]["pace_alert"] == [630, 750]
+    api.patch("/api/athlete/", {"watch_pace_alerts": False}, format="json")
+    athlete.refresh_from_db()
+    w.refresh_from_db()
+    assert "pace_alert" not in _garmin_source(w)["hr"]
+
+
+@pytest.mark.django_db
+def test_one_day_pace_range(api, athlete):
+    from apps.planning.presenters import _garmin_source
+
+    w = make_workout(athlete, tomorrow(athlete), kind="LONG", steps=LONG)
+    assert api.post(f"/api/workouts/{w.pk}/pace-alert/", {"slow_s": 600}, format="json").status_code == 400
+    r = api.post(f"/api/workouts/{w.pk}/pace-alert/", {"slow_s": 720, "fast_s": 600}, format="json")
+    assert r.status_code == 200 and r.json()["pace_alert"] == {"slow_s": 720, "fast_s": 600}
+    w.refresh_from_db()
+    assert _garmin_source(w)["hr"]["pace_alert"] == [600, 720]
+    r = api.post(f"/api/workouts/{w.pk}/pace-alert/", {"slow_s": None, "fast_s": None}, format="json")
+    assert r.json()["pace_alert"] is None

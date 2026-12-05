@@ -176,6 +176,22 @@ def high_only_band(band: tuple[int, int] | None, step: dict,
     return low, high
 
 
+def add_pace_alert(out: dict, step: dict, pace: list[int]) -> None:
+    """Pace warnings on a running step: [fast, slow] s/km. Added as Garmin's SECONDARY
+    target so the HR target (and its alerts) stays; a step with no target of its own
+    gets pace as the main one. Walks and steps already on a pace target are left alone."""
+    if step.get("intensity") == "walk" or step.get("target") == "pace":
+        return
+    fast, slow = int(pace[0]), int(pace[1])
+    speeds = (round(1000 / slow, 4), round(1000 / fast, 4))
+    if out["targetType"]["workoutTargetTypeKey"] == "no.target":
+        out["targetType"] = dict(PACE)
+        out["targetValueOne"], out["targetValueTwo"] = speeds
+    else:
+        out["secondaryTargetType"] = dict(PACE)
+        out["secondaryTargetValueOne"], out["secondaryTargetValueTwo"] = speeds
+
+
 def pace_speeds(step: dict) -> tuple[float, float] | None:
     """R16: an edited step with a pace target -> (slow, fast) in m/s, as Garmin wants
     (targetValueOne = the slow edge). Pace is s/km, pace_min_s the fast edge."""
@@ -285,11 +301,16 @@ def build_payload(workout: dict) -> dict:
 
     high_only = (hr or {}).get("alerts") == "high"
 
+    pace_alert = (hr or {}).get("pace_alert")
+
     def executable(step, order, child):
         band = step_band(step, gentle, hr)
         if high_only:
             band = high_only_band(band, step, hr)
-        return _executable(step, order, child, band)
+        out = _executable(step, order, child, band)
+        if pace_alert:
+            add_pace_alert(out, step, pace_alert)
+        return out
 
     order = 0
     child = 0
