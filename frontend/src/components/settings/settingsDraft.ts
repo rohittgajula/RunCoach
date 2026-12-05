@@ -1,5 +1,5 @@
 import type { Athlete, PlanReflow, ZonesSource } from '../../lib/auth'
-import { pace as paceText, parsePace } from '../../lib/format'
+import { pace as paceText, parsePaceLoose } from '../../lib/format'
 
 /** Everything the Settings form edits, as strings where it is a text input. */
 export type Draft = {
@@ -143,8 +143,8 @@ export function toPatch(draft: Draft, athlete: Athlete): Partial<Athlete> & { lo
   if (draft.watch_pace_alerts !== before.watch_pace_alerts) patch.watch_pace_alerts = draft.watch_pace_alerts
   if (draft.watch_pace_slow !== before.watch_pace_slow || draft.watch_pace_fast !== before.watch_pace_fast) {
     // Sent together: the server checks the pair.
-    patch.watch_pace_slow_s = draft.watch_pace_slow.trim() ? parsePace(draft.watch_pace_slow) : null
-    patch.watch_pace_fast_s = draft.watch_pace_fast.trim() ? parsePace(draft.watch_pace_fast) : null
+    patch.watch_pace_slow_s = parsePaceLoose(draft.watch_pace_slow)
+    patch.watch_pace_fast_s = parsePaceLoose(draft.watch_pace_fast)
   }
   for (const key of ['hr_easy_min', 'hr_easy_max', 'hr_ceiling', 'hr_walk_resume'] as const) {
     const value = num(draft[key])

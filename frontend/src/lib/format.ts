@@ -56,6 +56,22 @@ export const parsePace = (text: string): number | null => {
   return match ? Number(match[1]) * 60 + Number(match[2]) : null
 }
 
+/** Pace typed on a phone keypad, which has no ":" key: "12:30", "12.30", "12,30",
+ *  "12 30", "1230" or a bare "12" (minutes) → seconds per km, or null. */
+export const parsePaceLoose = (text: string): number | null => {
+  const t = text.trim()
+  if (!t) return null
+  let m = /^(\d{1,2})\s*[:.,\s]\s*(\d{1,2})$/.exec(t)
+  if (m) {
+    const sec = m[2].length === 1 ? Number(m[2]) * 10 : Number(m[2])   // "12.3" = 12:30
+    return sec < 60 ? Number(m[1]) * 60 + sec : null
+  }
+  m = /^(\d{1,2})(\d{2})$/.exec(t)                                        // "1230"
+  if (m) return Number(m[2]) < 60 ? Number(m[1]) * 60 + Number(m[2]) : null
+  m = /^(\d{1,2})$/.exec(t)                                               // "12"
+  return m ? Number(m[1]) * 60 : null
+}
+
 export const round = (value: number | null | undefined, digits = 0): string =>
   value == null || !Number.isFinite(value) ? '--' : value.toFixed(digits)
 

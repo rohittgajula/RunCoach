@@ -1,4 +1,12 @@
 import { Field } from '../Field'
+import { pace, parsePaceLoose } from '../../lib/format'
+
+/** What a typed pace was read as, so "12.3" visibly means 12:30. */
+const paceHint = (text: string): string | null => {
+  if (!text.trim()) return null
+  const s = parsePaceLoose(text)
+  return s ? `= ${pace(s)} per km` : 'Type minutes and seconds, e.g. 12.30'
+}
 import { InfoButton } from '../health/InfoButton'
 import { Toggle } from './HabitSettings'
 import type { Draft, SetDraft } from './settingsDraft'
@@ -93,11 +101,11 @@ export function HeartRateSettings({ draft, set, errors }: { draft: Draft; set: S
       {draft.watch_pace_alerts && (
         <>
           <div className="grid-2">
-            <Field label="Slowest (min/km)" hint="e.g. 12:30" error={errors.watch_pace_slow_s}>
-              <input inputMode="numeric" placeholder="12:30" value={draft.watch_pace_slow} onChange={(e) => set('watch_pace_slow', e.target.value)} />
+            <Field label="Slowest (min/km)" hint={paceHint(draft.watch_pace_slow) ?? 'e.g. 12.30 or 12:30'} error={errors.watch_pace_slow_s}>
+              <input inputMode="decimal" placeholder="12:30" value={draft.watch_pace_slow} onChange={(e) => set('watch_pace_slow', e.target.value)} />
             </Field>
-            <Field label="Fastest (min/km)" hint="e.g. 10:30" error={errors.watch_pace_fast_s}>
-              <input inputMode="numeric" placeholder="10:30" value={draft.watch_pace_fast} onChange={(e) => set('watch_pace_fast', e.target.value)} />
+            <Field label="Fastest (min/km)" hint={paceHint(draft.watch_pace_fast) ?? 'e.g. 10.30 or 10:30'} error={errors.watch_pace_fast_s}>
+              <input inputMode="decimal" placeholder="10:30" value={draft.watch_pace_fast} onChange={(e) => set('watch_pace_fast', e.target.value)} />
             </Field>
           </div>
           <p className="muted small">Sent as a second target next to heart rate. Newer Garmin watches warn on both; some only show the pace target without buzzing. Try it on one easy run first.</p>
