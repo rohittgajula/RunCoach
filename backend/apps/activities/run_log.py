@@ -192,3 +192,54 @@ def latest_run_overview_view(request):
             or act.metrics.run_block_count <= 0:
         return Response({"available": False})
     return Response(overview_for(athlete, act))
+
+
+RUN_KINDS = {"EASY", "RUN_WALK", "LONG", "INTERVALS", "TEMPO", "RACE", "STRIDES"}
+
+
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
+def zones_guide_view(request):
+    """GET /api/zones/guide/: Today's zones card (watch vs app, his numbers, focus now)."""
+    from analysis.zones import build_percent_max
+    from analysis.zones_guide import zones_guide
+    from apps.ingest.models import DailyMetrics
+    from apps.planning.models import PlannedWorkout
+
+    athlete = request.user.athlete
+    zones = athlete.zones()
+    if zones is None:
+        return Response({"available": False})
+    garmin = build_percent_max(zones.max_hr, zones.resting_hr) or zones
+    as_rows = lambda z: [{"name": x.name, "low": x.low, "high": x.high} for x in z.zones]  # noqa: E731
+    low, high = athlete.easy_hr_band(zones) or (athlete.hr_easy_min, athlete.hr_easy_max)
+    targets = {"easy_low": low, "easy_high": high, "ceiling": athlete.hr_ceiling,
+               "buzz": (athlete.watch_alert_hr or high) if athlete.watch_alert_high_only else None,
+               "walk_resume": athlete.hr_walk_resume, "run_by_hr": athlete.run_by_hr}
+
+    today = athlete.local_today
+    acts = _runs(athlete)
+    runs = [{"date": a.local_date.isoformat(), "running_hr": a.metrics.avg_run_hr,
+             "longest_min": round(a.metrics.longest_run_s / 60, 1),
+             "time_in_zone": a.metrics.time_in_zone or None} for a in acts[-6:]]
+    todays = list(PlannedWorkout.objects.filter(athlete=athlete, date=today, kind__in=RUN_KINDS))
+    ran_today = bool(acts) and acts[-1].local_date == today
+    if ran_today or any(w.completed_activity_id or w.status == "completed" for w in todays):
+        state = {"state": "done"}
+    elif any(w.status == "planned" for w in todays):
+        w = next(w for w in todays if w.status == "planned")
+        state = {"state": "planned", "title": w.title, "kind": w.kind}
+    else:
+        state = {"state": "rest"}
+    nxt = (PlannedWorkout.objects.filter(athlete=athlete, date__gt=today, kind__in=RUN_KINDS,
+                                         status="planned").order_by("date").first())
+    next_run = {"title": nxt.title, "day": nxt.date.strftime("%A")} if nxt else None
+    day = DailyMetrics.objects.filter(athlete=athlete, metric_date=today).first()
+    week = list(DailyMetrics.objects.filter(
+        athlete=athlete, metric_date__lt=today, metric_date__gte=today - dt.timedelta(days=7),
+        resting_hr__isnull=False).values_list("resting_hr", flat=True))
+    body = zones_guide(garmin=as_rows(garmin), app=as_rows(zones), app_source=zones.source,
+                       targets=targets, runs=runs, today=state, next_run=next_run,
+                       rhr=day.resting_hr if day else None,
+                       rhr_avg=round(sum(week) / len(week), 1) if week else None)
+    return Response({"available": True, "max_hr": zones.max_hr, **body})

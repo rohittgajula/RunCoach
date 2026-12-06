@@ -4,6 +4,7 @@ import { UpcomingAdjustments } from '../components/adjust/UpcomingAdjustments'
 import { TodayInjury } from '../components/injury/DailyPainCheck'
 import { RecentReviewCard } from '../components/review/RunReview'
 import { RunOverviewCard } from '../components/runlog/RunOverviewCard'
+import { ZonesCard } from '../components/today/ZonesCard'
 import { PendingCheckins } from '../components/checkin/PendingCheckins'
 import { QuickLogRow } from '../components/habits/QuickLogRow'
 import { ChipButton } from '../components/ChipButton'
@@ -90,6 +91,7 @@ export default function Today() {
     comeback: <ComebackCard />,
     weight: <WeighIn />,
     food: <TodayFood />,
+    zones: <ZonesCard />,
     weather_swap: <WeatherSwapChips />,
     checkins: <PendingCheckins />,
     injury: <TodayInjury />,

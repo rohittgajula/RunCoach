@@ -29,6 +29,7 @@ PURE_MODULES = [
     "analysis.weather_advice",
     # R10
     "analysis.zones",
+    "analysis.zones_guide",
     "analysis.sleep",
     "analysis.form",
     "analysis.records",

@@ -5,7 +5,7 @@
  * on here only adds a shortcut.
  */
 export type TodayCardKey =
-  | 'comeback' | 'weight' | 'food'
+  | 'comeback' | 'weight' | 'food' | 'zones'
   | 'weather_swap' | 'checkins' | 'injury' | 'review' | 'mood'
   | 'weather' | 'log'
   | 'wake' | 'so_far' | 'this_week' | 'tomorrow' | 'adjustments' | 'weekly_report'
@@ -20,6 +20,7 @@ export const TODAY_CARDS: TodayCardDef[] = [
   // Next to the weigh-in: both are things he records about today rather than
   // reads about it, and both are asked several times a day or not at all.
   { key: 'food', label: 'Food', hint: 'Calories so far, log a meal, check one before you eat it', on: true },
+  { key: 'zones', label: 'Heart-rate zones', hint: 'Garmin & RunCoach zones, and what to focus on now', on: true },
   { key: 'weather_swap', label: 'Weather swap suggestions', hint: 'Only when a run day looks bad', on: true },
   { key: 'checkins', label: 'Post-run check-ins', hint: 'Only when one is waiting', on: true },
   { key: 'injury', label: 'Injury watch', hint: 'Only at moderate or high risk', on: true },

@@ -67,3 +67,20 @@ export const useRunOverview = (activityId: number | null) =>
 /** Today: the after-run overview for today's newest outdoor run. */
 export const useTodayRunOverview = () =>
   useQuery({ queryKey: ['run-overview', 'today'], queryFn: () => optional<RunOverview>('/runs/today/overview/'), staleTime: 2 * 60_000 })
+
+export type ZoneRow = {
+  name: 'Z1' | 'Z2' | 'Z3' | 'Z4' | 'Z5'; garmin: [number, number] | null; app: [number, number] | null
+  feel: string; does: string; stage: string; marks: string[]
+}
+export type ZonesGuide =
+  | { available: false }
+  | {
+      available: true; max_hr: number; same: boolean; rows: ZoneRow[]
+      numbers: Array<{ label: string; value: string; text: string }>
+      explain: string[]
+      focus: { title: string; points: Note[] }
+    }
+
+/** Today: the watch's zones beside the app's, his numbers, and what to focus on now. */
+export const useZonesGuide = () =>
+  useQuery({ queryKey: ['zones-guide'], queryFn: () => optional<ZonesGuide>('/zones/guide/'), staleTime: 10 * 60_000 })

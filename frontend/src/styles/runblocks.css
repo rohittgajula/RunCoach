@@ -30,3 +30,16 @@
 .rl-help ul { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 4px; }
 .rl-chart-help { margin: 0; padding-left: 18px; display: grid; gap: 4px; color: var(--muted); }
 .rl-tips { margin: 6px 0 0; padding-left: 20px; display: grid; gap: 6px; line-height: 1.45; }
+
+/* Today → Your heart-rate zones */
+.zg-numbers { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; margin-top: 6px; }
+.zg-num { display: grid; gap: 2px; padding: 10px; border-radius: 12px; background: var(--surface-2, rgba(127,127,127,.08)); }
+.zg-num-label { font-size: 12px; color: var(--muted); }
+.zg-num-value { font-size: 20px; font-weight: 800; }
+.zg-table tbody tr { cursor: pointer; }
+.zg-table td:first-child { border-left: 4px solid var(--zg-c, transparent); }
+.zg-table td.small { white-space: normal; }
+.zg-z1 { --zg-c: #9aa5b1; } .zg-z2 { --zg-c: #2f9e44; } .zg-z3 { --zg-c: #f08c00; }
+.zg-z4 { --zg-c: #e8590c; } .zg-z5 { --zg-c: #c92a2a; }
+.zg-detail { border-left: 4px solid var(--zg-c); padding: 8px 12px; margin-top: 8px; display: grid; gap: 4px; }
+.zg-detail p { margin: 0; line-height: 1.45; }
