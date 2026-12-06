@@ -25,7 +25,6 @@ import { PaceWarning } from './plan/PaceWarning'
 import { WorkoutBar } from './WorkoutBar'
 import { RunMapSection } from './map/RunMapSection'
 import { RunShareButton } from './share/RunShareButton'
-import { FreeRunToggle } from './plan/FreeRunToggle'
 import { AdjustedChip } from './adjust/AdjustedChip'
 import { RunReviewSection } from './review/RunReview'
 import { useCoachLaunch } from './useCoachLaunch'
@@ -112,7 +111,6 @@ export function WorkoutSheet({ workout, onClose }: { workout: Workout | null; on
 
           {done ? (
             <>
-              <FreeRunToggle workout={w} />
               <WorkoutResult workout={w} />
               {w.actual?.activity_id != null && <RunAnalysisSection activityId={w.actual.activity_id} />}
               {w.actual?.activity_id != null && <RunMapSection activityId={w.actual.activity_id} />}

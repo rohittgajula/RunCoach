@@ -1,4 +1,4 @@
-import { errorText, useSetFreeRun } from '../../lib/queries'
+import { errorText, useSetFreeRun, useWorkout } from '../../lib/queries'
 import type { Workout } from '../../lib/types'
 
 /** Day sheet, done run: "I didn't follow the plan". On, the run gets no plan score and
@@ -24,4 +24,10 @@ export function FreeRunToggle({ workout }: { workout: Workout }) {
       {set.isError && <p className="bad small">{errorText(set.error, 'Could not save.')}</p>}
     </section>
   )
+}
+
+/** The same switch where only the workout id is known (run sheet, run page, Today). */
+export function FreeRunToggleFor({ workoutId }: { workoutId: number }) {
+  const w = useWorkout(workoutId).data
+  return w ? <FreeRunToggle workout={w} /> : null
 }

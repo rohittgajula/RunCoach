@@ -35,6 +35,8 @@ export type RunOverview =
       coach?: Note[]
       /** "Plan not followed": this run against his own runs so far. */
       free_run?: boolean
+      /** The planned session this run completed, if any. */
+      workout_id?: number | null
       free_run_review?: FreeRunReview | null
       /** What to change next time. */
       tips?: Array<{ title: string; text: string }>

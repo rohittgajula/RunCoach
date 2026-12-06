@@ -3,6 +3,7 @@ import { pace } from '../../lib/format'
 import { useRunOverview, useTodayRunOverview, type RunOverview, type WindowStats } from '../../lib/runLog'
 import { CardHead } from '../Kit'
 import { Notes, mmss } from './Notes'
+import { FreeRunToggleFor } from '../plan/FreeRunToggle'
 
 const KIND: Record<string, string> = { run: 'Run', walk: 'Walk', stop: 'Pause' }
 type Ready = Extract<RunOverview, { available: true }>
@@ -110,6 +111,7 @@ export function RunOverviewCard() {
         title="Today’s run, explained"
         sub={`${t.running_min.toFixed(1)} min running · running HR ${t.running_hr ?? '--'} · ${pace(t.pace)} /km`}
       />
+      {o.workout_id != null && <FreeRunToggleFor workoutId={o.workout_id} />}
       <RunOverviewBody o={o} />
     </section>
   )
@@ -124,6 +126,7 @@ export function RunAnalysisSection({ activityId, page = false }: { activityId: n
   return (
     <section className={page ? 'card stack rl-overview' : 'detail-section rl-overview'}>
       <Heading className={page ? 'kit-title' : undefined}>This run, explained</Heading>
+      {o.workout_id != null && <FreeRunToggleFor workoutId={o.workout_id} />}
       <RunOverviewBody o={o} thisLabel="This run" />
     </section>
   )
