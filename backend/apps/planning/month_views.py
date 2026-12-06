@@ -42,7 +42,7 @@ def _month(raw: str | None, today: dt.date) -> dt.date | None:
 def _workout_status(workout: PlannedWorkout, day_activities: list, today: dt.date) -> str:
     activity = workout.completed_activity
     if activity is not None:
-        score = compliance_json(workout, activity).get("score")
+        score = (compliance_json(workout, activity) or {}).get("score")
         return "partial" if score is not None and score < PARTIAL_BELOW else "done"
     if workout.status == PlannedWorkout.Status.COMPLETED:
         return "done"           # marked complete by hand, nothing to score

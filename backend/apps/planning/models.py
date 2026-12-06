@@ -183,6 +183,8 @@ class PlannedWorkout(OwnedByAthlete):
     # Pace warnings for this one session (s/km, slow and fast edges). Null = setting.
     pace_slow_s = models.PositiveSmallIntegerField(null=True, blank=True)
     pace_fast_s = models.PositiveSmallIntegerField(null=True, blank=True)
+    # The athlete ran it their own way: no plan score, judged against their history.
+    free_run = models.BooleanField(default=False)
     # R17 §10: the Illness (health app) that paused it / that this return session is for.
     # Plain ids (not FKs) to keep the planning ↔ health migrations independent.
     paused_by_illness = models.PositiveIntegerField(null=True, blank=True, db_index=True)

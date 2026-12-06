@@ -90,7 +90,8 @@ they compare. All numbers are already calculated.
 
 Review it for the athlete. `compliance.checks` says which parts of the prescription \
 were hit, close or missed — explain the misses kindly and concretely. Mention the \
-athlete's own notes if there are any. Return a 2-4 sentence summary, up to three \
+athlete's own notes if there are any. If `plan_not_followed` is true the athlete \
+chose to run it their own way: do not judge it against the plan. Return a 2-4 sentence summary, up to three \
 things that went well and up to three to do differently next time. Use only numbers \
 that appear above; never invent one."""
 

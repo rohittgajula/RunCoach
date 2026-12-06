@@ -58,6 +58,8 @@ def share_payload(activity: Activity, hide: bool) -> dict:
         "run_pace_s_per_km": (int(round(metrics.run_pace_s_per_km))
                               if metrics and metrics.run_pace_s_per_km else None),
         "avg_hr": activity.avg_hr, "max_hr": activity.max_hr,
+        # Running parts only: the walks pull the whole-activity average down.
+        "avg_run_hr": metrics.avg_run_hr if metrics else None,
         "cadence_spm": int(round(cadence)) if cadence else None,
         "elevation_gain_m": round(gain, 1) if gain is not None else None,
         "calories": activity.calories,

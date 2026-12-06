@@ -15,8 +15,23 @@ export function RunOverviewBody({ o, thisLabel = 'Today' }: { o: Ready; thisLabe
   const windows = o.windows
   const cell = (w: WindowStats, v: string) => (w.runs ? v : '--')
   let runNo = 0
+  const free = o.free_run_review
   return (
     <div className="stack">
+      {free && (
+        <div>
+          <span className="lbl">Your own run, against your {free.runs_compared} run{free.runs_compared === 1 ? '' : 's'} so far</span>
+          <p className="small">{free.verdict}</p>
+          {free.positives.length > 0 && <>
+            <span className="lbl">Positives</span>
+            <Notes items={free.positives.map((p) => ({ ...p, tone: 'good' as const }))} />
+          </>}
+          {free.negatives.length > 0 && <>
+            <span className="lbl">Negatives</span>
+            <Notes items={free.negatives.map((p) => ({ ...p, tone: 'bad' as const }))} />
+          </>}
+        </div>
+      )}
       {(o.coach?.length ?? 0) > 0 && (
         <div>
           <span className="lbl">How it went</span>

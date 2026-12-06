@@ -124,7 +124,10 @@ def compliance_inputs(workout, activity: Activity) -> tuple[dict, dict]:
     return planned, actual
 
 
-def compliance_json(workout, activity: Activity) -> dict:
+def compliance_json(workout, activity: Activity) -> dict | None:
+    """None when he marked the run "plan not followed": there is nothing to score."""
+    if getattr(workout, "free_run", False):
+        return None
     planned, actual = compliance_inputs(workout, activity)
     from .run_mode import workout_hr_mode
 

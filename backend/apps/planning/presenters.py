@@ -122,6 +122,8 @@ def workout_json(workout: PlannedWorkout, guard_inputs: dict | None = None) -> d
         # "" = follows his setting; "hr" / "time" = switched for this session.
         "run_mode": workout.run_mode or "",
         "alert_hr": workout.alert_hr,
+        # He ran it his own way: no plan score, compared with his history instead.
+        "free_run": workout.free_run,
         "pace_alert": ({"slow_s": workout.pace_slow_s, "fast_s": workout.pace_fast_s}
                        if workout.pace_slow_s and workout.pace_fast_s else None),
         # R7 §1: morning check-in applied.

@@ -12,7 +12,8 @@ from .checkin_views import (
     comeback, comeback_answer, today, today_apply, today_explain,
 )
 from .garmin_views import plan_garmin, workout_garmin
-from .run_mode_views import range_run_mode, workout_alert_hr, workout_pace_alert, workout_run_mode
+from .run_mode_views import (range_run_mode, workout_alert_hr, workout_free_run, workout_pace_alert,
+                             workout_run_mode)
 from .month_views import calendar_month
 from . import (
     calendar_feed, edit_views, r13_views, r14_views, race_predict_views, reset_views,
@@ -70,6 +71,7 @@ urlpatterns = [
     path("workouts/<int:pk>/run-mode/", workout_run_mode, name="workout-run-mode"),
     path("workouts/<int:pk>/alert-hr/", workout_alert_hr, name="workout-alert-hr"),
     path("workouts/<int:pk>/pace-alert/", workout_pace_alert, name="workout-pace-alert"),
+    path("workouts/<int:pk>/free-run/", workout_free_run, name="workout-free-run"),
     path("plans/active/run-mode/", range_run_mode, name="range-run-mode"),
     # R13
     path("adjustments/", r13_views.adjustments, name="adjustments"),

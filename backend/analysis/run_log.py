@@ -188,6 +188,90 @@ def compare_text(this: dict, windows: list[dict]) -> list[dict]:
     return items
 
 
+def free_run_review(this: dict, history: list[dict], ceiling: int, blocks: list[dict]) -> dict:
+    """A run he took his own way ("plan not followed"): what was better and what was
+    worse than his own runs so far. `history` = earlier runs only (this one left out)."""
+    before = [r for r in history if r["id"] != this["id"] and r["started"] < this["started"]]
+    positives, negatives = [], []
+    if not before:
+        return {"positives": [], "negatives": [], "runs_compared": 0,
+                "verdict": "Nothing earlier to compare with yet."}
+    avg = window_stats(before)
+    n = len(before)
+    span = f"your {n} earlier run{'s' if n != 1 else ''}"
+
+    longest, best = this.get("longest_min") or 0, max((r["longest_min"] or 0) for r in before)
+    if longest > best:
+        positives.append({"title": f"Longest run without a walk: {longest:.1f} min.",
+                          "text": f"Your best before was {best:.1f} min. That is the number the "
+                                  "whole plan is building, and you moved it yourself."})
+    elif avg["longest_min"] and longest >= avg["longest_min"] * 1.3:
+        positives.append({"title": f"A long unbroken stretch: {longest:.1f} min.",
+                          "text": f"Your usual longest stretch is {avg['longest_min']:.1f} min."})
+
+    total = this.get("running_min") or 0
+    if avg["running_min"] and total >= avg["running_min"] * 1.2:
+        positives.append({"title": f"{total:.0f} min of running in total.",
+                          "text": f"About {avg['running_min']:.0f} min is usual for {span}."})
+    elif avg["running_min"] and total <= avg["running_min"] * 0.7:
+        negatives.append({"title": f"Only {total:.0f} min of running.",
+                          "text": f"About {avg['running_min']:.0f} min is usual."})
+
+    hr, avg_hr = this.get("running_hr"), avg["running_hr"]
+    pace, avg_pace = this.get("pace"), avg["pace"]
+    if hr and avg_hr:
+        d = round(hr - avg_hr)
+        if d >= 4:
+            negatives.append({"title": f"Running HR {d} bpm above your usual ({round(hr)} vs {round(avg_hr)}).",
+                              "text": "Longer stretches cost more: HR keeps rising the longer you run "
+                                      "without a break. Fine now and then; not every run."})
+        elif d <= -2:
+            positives.append({"title": f"Running HR {abs(d)} bpm below your usual.",
+                              "text": f"{round(hr)} against {round(avg_hr)}."})
+    if pace and avg_pace and hr and avg_hr:
+        if avg_pace - pace >= 10 and hr <= avg_hr + 2:
+            positives.append({"title": f"Faster ({_pace(pace)} /km vs {_pace(avg_pace)}) at about the same HR.",
+                              "text": "Same effort, more speed: that is fitness arriving."})
+        elif pace - avg_pace >= 15 and hr >= avg_hr:
+            negatives.append({"title": f"Slower ({_pace(pace)} /km vs {_pace(avg_pace)}) at the same or higher HR.",
+                              "text": "Usually tiredness, heat or a short night, not lost fitness."})
+
+    above, avg_above = this.get("above_s"), avg["above_s"]
+    if above is not None and avg_above is not None:
+        if above - avg_above >= 60:
+            negatives.append({"title": f"{_mmss(above)} above your ceiling of {ceiling}.",
+                              "text": f"Your usual is {_mmss(avg_above)}. Most of it comes late in "
+                                      "long stretches; slow down a little as HR nears the ceiling."})
+        elif above <= avg_above and above < 60:
+            positives.append({"title": f"Hardly any time above {ceiling}.",
+                              "text": f"{_mmss(above)} today."})
+
+    runs = [b for b in blocks if b.get("kind") == "run"]
+    long_block = max(runs, key=lambda b: b["duration_s"], default=None)
+    if long_block and long_block["duration_s"] >= 300 and long_block.get("hr_start") \
+            and long_block.get("hr_end"):
+        climb = long_block["hr_end"] - long_block["hr_start"]
+        mins = long_block["duration_s"] / 60
+        if long_block["hr_end"] > ceiling:
+            negatives.append({"title": f"HR drifted {long_block['hr_start']}→{long_block['hr_end']} "
+                                       f"over the {mins:.0f}-min stretch.",
+                              "text": f"It ended above {ceiling}. That climb is normal (cardiac drift); "
+                                      "to keep the stretch easy, slow down as it rises rather than stopping."})
+        elif climb <= 15:
+            positives.append({"title": f"HR stayed steady over the {mins:.0f}-min stretch.",
+                              "text": f"{long_block['hr_start']}→{long_block['hr_end']}: a well-judged pace."})
+
+    if positives and not negatives:
+        verdict = "Better than your usual on every count that changed."
+    elif positives and negatives:
+        verdict = "A step forward, with a cost. Both are below."
+    elif negatives:
+        verdict = "Harder than your usual runs, without a gain to show for it this time."
+    else:
+        verdict = "Much like your usual runs."
+    return {"positives": positives, "negatives": negatives, "runs_compared": n, "verdict": verdict}
+
+
 def progress_story(rows: list[dict], ceiling: int) -> list[dict]:
     """The "what has improved / what can't be measured yet" text for the Progress tab:
     the first runs against the latest ones."""

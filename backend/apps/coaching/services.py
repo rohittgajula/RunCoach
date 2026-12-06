@@ -344,6 +344,8 @@ def review_activity(athlete: Athlete, activity: Activity, workout=None) -> tuple
         } if workout else None,
         "actual": actual,
         "compliance": compliance_json(workout, activity) if workout else None,
+        # He ran it his own way on purpose: judge it against his history, not the plan.
+        "plan_not_followed": bool(workout and workout.free_run),
         "hr_ceiling_bpm": athlete.hr_ceiling,
         "athlete_notes": notes,
     }

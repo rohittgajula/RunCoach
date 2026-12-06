@@ -151,7 +151,14 @@ def overview_for(athlete, activity) -> dict:
              "climbing": rl.block_climbing(records, s.start_offset_s, s.duration_s)}
             for i, s in enumerate(run_segs)]
     coach = rl.coach_notes(coach_runs, ceiling, _context(athlete, activity))
+    from apps.planning.models import PlannedWorkout
+
+    workout = PlannedWorkout.objects.filter(athlete=athlete, completed_activity=activity).first()
+    free = workout is not None and workout.free_run
     return {
+        "workout_id": workout.pk if workout else None, "free_run": free,
+        "free_run_review": rl.free_run_review(
+            this, [row_for(a, ceiling) for a in _runs(athlete)], ceiling, blocks) if free else None,
         "coach": coach["notes"], "tips": coach["tips"],
         "available": True, "activity_id": activity.pk, "date": this["date"], "ceiling": ceiling,
         "this_run": this, "blocks": blocks, "windows": windows,

@@ -13,7 +13,7 @@ WORKOUT_KEYS = {"id", "date", "title", "kind", "phase", "duration_s", "load", "s
                 "description", "purpose", "target_zone", "fueling", "status",
                 "completed_activity_id", "actual", "compliance", "review",
                 # R7
-                "guard", "hr_mode", "run_mode", "alert_hr", "pace_alert", "adjusted_by", "original_steps", "original",
+                "guard", "hr_mode", "run_mode", "alert_hr", "free_run", "pace_alert", "adjusted_by", "original_steps", "original",
                 "garmin_workout_id", "garmin_synced_at", "garmin_status",
                 # R13 §1
                 "auto_adjustment",

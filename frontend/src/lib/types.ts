@@ -145,6 +145,8 @@ export type Workout = {
   alert_hr?: number | null
   /** This day's pace warning range, s/km; null = the setting. */
   pace_alert?: { slow_s: number; fast_s: number } | null
+  /** He ran it his own way: no plan score; compared with his history instead. */
+  free_run?: boolean
 
   /** R7 §3 — Garmin upload state (null until sent). */
   garmin_workout_id?: string | number | null

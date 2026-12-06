@@ -5,7 +5,7 @@
  */
 
 export type FieldKey =
-  | 'route' | 'title' | 'date' | 'weather' | 'distance' | 'time' | 'pace' | 'avg_hr' | 'max_hr'
+  | 'route' | 'title' | 'date' | 'weather' | 'distance' | 'time' | 'pace' | 'avg_hr' | 'avg_run_hr' | 'max_hr'
   | 'elevation' | 'cadence' | 'calories' | 'best_km' | 'splits' | 'brand'
 
 export type Field = { key: FieldKey; on: boolean }
@@ -39,6 +39,8 @@ export type StudioData = {
   duration_s: number | null
   pace_s_per_km: number | null
   avg_hr: number | null
+  /** Running parts only. */
+  avg_run_hr: number | null
   max_hr: number | null
   elevation_gain_m: number | null
   cadence_spm: number | null
@@ -60,14 +62,14 @@ export const SIZES: Record<SizeKey, { w: number; h: number; label: string }> = {
 
 export const FIELD_LABEL: Record<FieldKey, string> = {
   route: 'Route line', title: 'Title', date: 'Date', weather: 'Weather', distance: 'Distance', time: 'Time',
-  pace: 'Pace', avg_hr: 'Avg HR', max_hr: 'Max HR', elevation: 'Elevation', cadence: 'Cadence',
+  pace: 'Pace', avg_hr: 'Avg HR', avg_run_hr: 'Avg running HR', max_hr: 'Max HR', elevation: 'Elevation', cadence: 'Cadence',
   calories: 'Calories', best_km: 'Best km', splits: 'Km splits', brand: 'RunCoach mark',
 }
 
 export const DEFAULT_FIELDS: Field[] = [
   { key: 'title', on: true }, { key: 'date', on: true }, { key: 'route', on: true },
   { key: 'distance', on: true }, { key: 'time', on: true }, { key: 'pace', on: true },
-  { key: 'avg_hr', on: false }, { key: 'max_hr', on: false }, { key: 'elevation', on: false },
+  { key: 'avg_hr', on: false }, { key: 'avg_run_hr', on: false }, { key: 'max_hr', on: false }, { key: 'elevation', on: false },
   { key: 'cadence', on: false }, { key: 'calories', on: false }, { key: 'best_km', on: false },
   { key: 'splits', on: false }, { key: 'weather', on: false }, { key: 'brand', on: true },
 ]
@@ -106,6 +108,7 @@ export function hasField(d: StudioData, k: FieldKey): boolean {
     case 'time': return d.duration_s != null && d.duration_s > 0
     case 'pace': return d.pace_s_per_km != null && d.pace_s_per_km > 0
     case 'avg_hr': return d.avg_hr != null
+    case 'avg_run_hr': return d.avg_run_hr != null
     case 'max_hr': return d.max_hr != null
     case 'elevation': return d.elevation_gain_m != null
     case 'cadence': return d.cadence_spm != null
@@ -123,6 +126,7 @@ function metric(d: StudioData, k: FieldKey): Metric | null {
     case 'time': return { label: 'Time', value: fmtDur(d.duration_s), unit: '' }
     case 'pace': return { label: 'Pace', value: fmtPace(d.pace_s_per_km), unit: '/km' }
     case 'avg_hr': return { label: 'Avg HR', value: String(Math.round(d.avg_hr ?? 0)), unit: 'bpm' }
+    case 'avg_run_hr': return { label: 'Running HR', value: String(Math.round(d.avg_run_hr ?? 0)), unit: 'bpm' }
     case 'max_hr': return { label: 'Max HR', value: String(Math.round(d.max_hr ?? 0)), unit: 'bpm' }
     case 'elevation': return { label: 'Elevation', value: `+${Math.round(d.elevation_gain_m ?? 0)}`, unit: 'm' }
     case 'cadence': return { label: 'Cadence', value: String(Math.round(d.cadence_spm ?? 0)), unit: 'spm' }

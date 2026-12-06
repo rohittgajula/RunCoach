@@ -20,6 +20,8 @@ export type ShareData = {
   avg_pace_s_per_km: number | null
   run_pace_s_per_km: number | null
   avg_hr: number | null
+  /** Running parts only (older backends: absent). */
+  avg_run_hr?: number | null
   max_hr: number | null
   cadence_spm: number | null
   elevation_gain_m: number | null

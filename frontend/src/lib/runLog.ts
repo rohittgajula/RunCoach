@@ -20,6 +20,11 @@ export type RunBlock = {
   kind: 'run' | 'walk' | 'stop'; duration_s: number; hr_start: number | null
   hr_end: number | null; hr_max: number | null; pace: number | null
 }
+export type FreeRunReview = {
+  verdict: string; runs_compared: number
+  positives: Array<{ title: string; text: string }>
+  negatives: Array<{ title: string; text: string }>
+}
 export type RunOverview =
   | { available: false }
   | {
@@ -28,6 +33,9 @@ export type RunOverview =
       checks: Note[]; compared: Note[]
       /** Block by block, and what came before the run. */
       coach?: Note[]
+      /** "Plan not followed": this run against his own runs so far. */
+      free_run?: boolean
+      free_run_review?: FreeRunReview | null
       /** What to change next time. */
       tips?: Array<{ title: string; text: string }>
     }

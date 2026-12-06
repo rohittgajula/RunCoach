@@ -138,3 +138,21 @@ def range_run_mode(request):
             w.save(update_fields=["run_mode"])
         watch = resync_on_garmin(athlete, [w.pk for w in rows]) if rows else 0
     return Response({"updated": len(rows), "watch_updated": watch})
+
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+def workout_free_run(request, pk: int):
+    """POST {free_run: bool} -> the workout. On: the run is not scored against the plan,
+    and its overview compares it with his own history instead."""
+    athlete = Athlete.objects.get(user=request.user)
+    value = request.data.get("free_run")
+    if not isinstance(value, bool):
+        return Response({"free_run": "Send true or false."}, status=http.HTTP_400_BAD_REQUEST)
+    w = PlannedWorkout.objects.filter(athlete=athlete, pk=pk).first()
+    if w is None:
+        return Response(status=http.HTTP_404_NOT_FOUND)
+    if w.free_run != value:
+        w.free_run = value
+        w.save(update_fields=["free_run"])
+    return Response(workout_json(w))

@@ -1103,6 +1103,21 @@ export function useSetPaceAlert() {
   })
 }
 
+/** "Plan not followed": score the run against his history, not the plan. */
+export function useSetFreeRun() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, free_run }: { id: number; free_run: boolean }) =>
+      api<Workout>(`/workouts/${id}/free-run/`, { method: 'POST', ...json({ free_run }) }),
+    onSuccess: (data) => {
+      client.setQueryData(['workout', data.id], data)
+      invalidatePlanData(client)
+      client.invalidateQueries({ queryKey: ['run-overview'] })
+      client.invalidateQueries({ queryKey: ['activity'] })
+    },
+  })
+}
+
 /** ...and for every upcoming easy, long and run/walk session in a week. */
 export function useSetWeekRunMode() {
   const client = useQueryClient()
