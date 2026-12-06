@@ -15,6 +15,7 @@ from .garmin_views import plan_garmin, workout_garmin
 from .run_mode_views import (range_run_mode, workout_alert_hr, workout_free_run, workout_pace_alert,
                              workout_run_mode)
 from .month_views import calendar_month
+from .refresh_views import plan_refresh, plan_refresh_apply
 from . import (
     calendar_feed, edit_views, r13_views, r14_views, race_predict_views, reset_views,
     strength_review,
@@ -99,6 +100,8 @@ urlpatterns = [
     path("workouts/<int:pk>/edit/undo/", edit_views.workout_edit_undo,
          name="workout-edit-undo"),
     path("plan/week-edit/", edit_views.week_edit, name="plan-week-edit"),
+    path("plan/refresh/", plan_refresh, name="plan-refresh"),
+    path("plan/refresh/apply/", plan_refresh_apply, name="plan-refresh-apply"),
     re_path(r"^cal/(?P<token>[A-Za-z0-9_-]{20,100})\.ics$", calendar_feed.feed_ics,
             name="calendar-feed-ics"),
 ]

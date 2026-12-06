@@ -20,6 +20,7 @@ import type { ActivityCard, CalDay, CalWeek, Workout } from '../lib/types'
 
 import { BUILD_PLAN_PROMPT, PRACTICE_PLAN_PROMPT } from '../lib/prompts'
 import { RacePredictions } from '../components/plan/RacePredictions'
+import { PlanRefreshSheet } from '../components/plan/PlanRefreshSheet'
 import { canEditWorkout } from '../components/edit/EditedChip'
 export { BUILD_PLAN_PROMPT }
 
@@ -57,6 +58,7 @@ export default function Calendar() {
   // Opens on the month view.
   const [view, setView] = useState<CalView>('month')
   const [planOpen, setPlanOpen] = useState(false)
+  const [refreshOpen, setRefreshOpen] = useState(false)
   const [weekEdit, setWeekEdit] = useState<{ week: CalWeek; open: boolean } | null>(null)
   const listScroll = useRef<number | null>(null)
 
@@ -234,6 +236,17 @@ export default function Calendar() {
         </button>
       )}
 
+      {activePlan.data && (
+        <button type="button" className="card plan-refresh-btn" onClick={() => setRefreshOpen(true)}>
+          <RefreshIcon />
+          <span className="grow">
+            <b>Refresh plan</b>
+            <span className="muted small">Check your last runs and update the next two weeks</span>
+          </span>
+          <ChevronRight size={18} className="muted" />
+        </button>
+      )}
+
       {view === 'arc' && (
         <ArcView arc={arc.data} loading={arc.isPending} error={arc.error} />
       )}
@@ -323,6 +336,7 @@ export default function Calendar() {
       <WorkoutSheet workout={openWorkout} onClose={() => setOpenWorkout(null)} />
       <PlanDetailSheet planId={planOpen && activePlan.data ? activePlan.data.id : null} onClose={() => setPlanOpen(false)} />
       <ActivitySheet activity={openActivity} onClose={() => setOpenActivity(null)} />
+      <PlanRefreshSheet open={refreshOpen} onClose={() => setRefreshOpen(false)} onDone={(message) => { setRefreshOpen(false); setToast(message) }} />
       {weekEdit && (
         <Suspense fallback={null}>
           <WeekEditSheet
