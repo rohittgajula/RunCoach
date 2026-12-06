@@ -126,7 +126,6 @@ export function RunAnalysisSection({ activityId, page = false }: { activityId: n
   return (
     <section className={page ? 'card stack rl-overview' : 'detail-section rl-overview'}>
       <Heading className={page ? 'kit-title' : undefined}>This run, explained</Heading>
-      {o.workout_id != null && <FreeRunToggleFor workoutId={o.workout_id} />}
       <RunOverviewBody o={o} thisLabel="This run" />
     </section>
   )

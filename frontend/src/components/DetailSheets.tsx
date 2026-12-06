@@ -25,6 +25,7 @@ import { PaceWarning } from './plan/PaceWarning'
 import { WorkoutBar } from './WorkoutBar'
 import { RunMapSection } from './map/RunMapSection'
 import { RunShareButton } from './share/RunShareButton'
+import { FreeRunToggle, FreeRunToggleFor } from './plan/FreeRunToggle'
 import { AdjustedChip } from './adjust/AdjustedChip'
 import { RunReviewSection } from './review/RunReview'
 import { useCoachLaunch } from './useCoachLaunch'
@@ -108,6 +109,7 @@ export function WorkoutSheet({ workout, onClose }: { workout: Workout | null; on
           </div>
           {w.notes && <p className="workout-note">{w.notes}</p>}
           {w.auto_adjustment && w.status === 'planned' && <AdjustedChip adjustment={w.auto_adjustment} />}
+          {done && <FreeRunToggle workout={w} />}
 
           {done ? (
             <>
@@ -302,6 +304,7 @@ export function ActivitySheet({ activity, onClose }: { activity: ActivityCard | 
           <h2 className="detail-title">{a.name || a.sport}</h2>
           <p className="muted small">{a.device ? `${a.device} via Garmin` : 'via Garmin'}</p>
           <DataCheckChip activityId={a.id} quality={detail.data?.quality} />
+          {detail.data?.workout_id != null && <FreeRunToggleFor workoutId={detail.data.workout_id} />}
           {(a.unplanned || detail.data?.unplanned) && (
             <div className="detail-tags"><span className="tag tag-extra">Extra</span><span className="muted small">Not in the plan — still counts.</span></div>
           )}

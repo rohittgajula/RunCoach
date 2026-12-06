@@ -24,6 +24,7 @@ import { RunMapSection } from '../components/map/RunMapSection'
 import { RunBlocks } from '../components/activity/RunBlocks'
 import { RunAnalysisSection } from '../components/runlog/RunOverviewCard'
 import { RunShareButton } from '../components/share/RunShareButton'
+import { FreeRunToggleFor } from '../components/plan/FreeRunToggle'
 
 type Metrics = {
   run_distance_m: number
@@ -44,6 +45,7 @@ type Metrics = {
 
 type Detail = {
   id: number
+  workout_id?: number | null
   local_date: string
   sport: string
   started_at: string
@@ -137,6 +139,10 @@ export default function ActivityDetail() {
         back="/activities"
         right={ran ? <RunShareButton activity={shareCard(a, m!)} /> : undefined}
       />
+
+      {a.workout_id != null && (
+        <section className="card"><FreeRunToggleFor workoutId={a.workout_id} /></section>
+      )}
 
       {/* The disagreement, stated first. */}
       <section className="card run-headline">
