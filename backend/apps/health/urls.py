@@ -1,4 +1,6 @@
 from django.urls import path
+
+from .tiles_views import run_progress_view, today_tiles
 from . import hr_views, improving_views, labs
 
 from . import (
@@ -37,6 +39,8 @@ urlpatterns = [
          name="health-readiness-forecast"),
     # R11
     path("health/day/", day_views.day, name="health-day"),
+    path("today/tiles/", today_tiles, name="today-tiles"),
+    path("health/run-progress/", run_progress_view, name="health-run-progress"),
     path("health/day/summary/", day_views.day_summary, name="health-day-summary"),
     path("health/day/trends/", day_views.day_trends, name="health-day-trends"),
     # R12

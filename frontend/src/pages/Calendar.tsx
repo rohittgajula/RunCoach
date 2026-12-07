@@ -8,9 +8,8 @@ import { UpcomingAdjustments } from '../components/adjust/UpcomingAdjustments'
 import { WeatherSwapChips } from '../components/weather/WeatherSwapChip'
 import { WeekGarminMenu } from '../components/workout/WeekGarminMenu'
 import { StrengthCard } from '../components/strength/StrengthCard'
-import { CalendarIcon, ChevronDown, ChevronRight, EditIcon, RefreshIcon } from '../components/Icons'
+import { CalendarIcon, ChevronDown, EditIcon, RefreshIcon } from '../components/Icons'
 import { PageHeader } from '../components/PageHeader'
-import { PhasePill } from '../components/PhasePill'
 import { PlanDetailSheet } from '../components/profile/PlanDetailSheet'
 import { ErrorState, Loading, Skeleton } from '../components/States'
 import { useCoachLaunch } from '../components/useCoachLaunch'
@@ -21,6 +20,7 @@ import type { ActivityCard, CalDay, CalWeek, Workout } from '../lib/types'
 import { BUILD_PLAN_PROMPT, PRACTICE_PLAN_PROMPT } from '../lib/prompts'
 import { RacePredictions } from '../components/plan/RacePredictions'
 import { PlanRefreshSheet } from '../components/plan/PlanRefreshSheet'
+import { PlanOverview } from '../components/plan/PlanOverview'
 import { canEditWorkout } from '../components/edit/EditedChip'
 export { BUILD_PLAN_PROMPT }
 
@@ -223,28 +223,11 @@ export default function Calendar() {
       )}
 
       {activePlan.data && (
-        <button type="button" className="card plan-strip" onClick={() => setPlanOpen(true)}>
-          <span className="grow">
-            <span className="lbl">Your plan</span>
-            <span className="plan-strip-name">{activePlan.data.name}</span>
-          </span>
-          {(() => {
-            const phase = activePlan.data.phases.find((p) => p.id === activePlan.data!.current_phase_id)
-            return phase ? <PhasePill kind={phase.kind} name={phase.name} /> : null
-          })()}
-          <ChevronRight size={18} className="muted" />
-        </button>
-      )}
-
-      {activePlan.data && (
-        <button type="button" className="card plan-refresh-btn" onClick={() => setRefreshOpen(true)}>
-          <RefreshIcon />
-          <span className="grow">
-            <b>Refresh plan</b>
-            <span className="muted small">Check your last runs and update the next two weeks</span>
-          </span>
-          <ChevronRight size={18} className="muted" />
-        </button>
+        <PlanOverview
+          onOpenWorkout={(w) => setOpenWorkout(w)}
+          onOpenPlan={() => setPlanOpen(true)}
+          onRefresh={() => setRefreshOpen(true)}
+        />
       )}
 
       {view === 'arc' && (

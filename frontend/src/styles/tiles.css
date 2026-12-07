@@ -1,0 +1,73 @@
+/* Today tile grid (Today + Health merged) and the Plan overview tiles. Solid cards,
+   two columns on a phone; each tile opens its stat's full page. */
+.tile-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+@media (min-width: 720px) {
+  .tile-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.tile {
+  --tile-accent: var(--primary);
+  display: flex; flex-direction: column; gap: 6px;
+  min-width: 0; min-height: 132px;
+  padding: 12px 14px 12px;
+  border: none; color: inherit; font: inherit; text-align: left; cursor: pointer;
+  transition: transform 120ms var(--ease-out);
+}
+.tile:active { transform: scale(0.98); }
+.tile-wide { grid-column: 1 / -1; min-height: 0; }
+.tile-head { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.tile-icon { display: inline-flex; color: var(--tile-accent); flex: none; }
+.tile-title { font-weight: 700; font-size: 14px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tile-chev { flex: none; }
+.tile-value { display: flex; align-items: baseline; gap: 4px; flex-wrap: wrap; }
+.tile-value b { font-size: 26px; font-weight: 800; line-height: 1.1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.tile-value small { font-size: 12px; color: var(--muted); font-weight: 600; }
+.tile-sub { font-size: 12px; color: var(--muted); line-height: 1.3; }
+.tile-rows { display: flex; flex-direction: column; gap: 2px; font-size: 12px; }
+.tile-row { display: flex; align-items: baseline; gap: 4px; min-width: 0; }
+.tile-row-lbl { color: var(--muted); }
+.tile-row b { font-weight: 700; font-variant-numeric: tabular-nums; }
+.tile-row small { color: var(--muted); }
+.tile-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); flex: none; align-self: center; }
+.tile-row.tone-good .tile-dot { background: var(--ok); }
+.tile-row.tone-bad .tile-dot { background: var(--bad); }
+.tone-good { color: var(--ok); }
+.tone-bad { color: var(--bad); }
+.tile-value b.tone-neutral { color: inherit; }
+
+.tile-spark { display: flex; align-items: flex-end; gap: 3px; height: 28px; margin-top: auto; }
+.tile-bar { flex: 1; border-radius: 3px; background: color-mix(in srgb, var(--tile-accent) 28%, transparent); min-height: 3px; }
+.tile-bar.is-today { background: var(--tile-accent); }
+.tile-bar.is-empty { background: var(--line-soft); }
+
+/* One accent per stat, from the app's existing palette. */
+.tile-sleep { --tile-accent: var(--sleep); }
+.tile-heart, .tile-zones { --tile-accent: var(--bad); }
+.tile-recovery { --tile-accent: var(--recovery); }
+.tile-runs, .tile-load { --tile-accent: var(--run); }
+.tile-activity { --tile-accent: var(--ok); }
+.tile-metabolism, .tile-food { --tile-accent: var(--fuel); }
+.tile-vitals, .tile-water { --tile-accent: var(--easy); }
+.tile-stress { --tile-accent: var(--warn); }
+.tile-weight { --tile-accent: var(--accent); }
+.tile-habits { --tile-accent: var(--habits); }
+.tile-more .tile-sub { font-size: 13px; }
+
+/* Health detail pages opened from a tile: back to Today. */
+.detail-back { display: inline-flex; align-items: center; gap: 4px; background: none; border: none; color: var(--accent); font: inherit; font-weight: 700; padding: 4px 0; cursor: pointer; min-height: 40px; }
+
+/* Run progress page. */
+.rp-type { display: flex; flex-direction: column; gap: 10px; }
+.rp-verdict { font-weight: 800; font-size: 17px; margin: 0; }
+.rp-table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.rp-table th { text-align: right; font-weight: 600; color: var(--muted); padding: 4px 4px; font-size: 11px; text-transform: uppercase; letter-spacing: .03em; }
+.rp-table td { text-align: right; padding: 6px 4px; border-top: 1px solid var(--line-soft); }
+.rp-table th:first-child, .rp-table td:first-child { text-align: left; }
+.rp-table tr.is-last td { font-weight: 700; }
+.rp-scroll { overflow-x: auto; margin: 0 -4px; }
+
+/* Plan overview tiles. */
+.plan-tiles .tile { min-height: 108px; }

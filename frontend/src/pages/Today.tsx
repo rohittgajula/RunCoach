@@ -5,6 +5,7 @@ import { TodayInjury } from '../components/injury/DailyPainCheck'
 import { RecentReviewCard } from '../components/review/RunReview'
 import { RunOverviewCard } from '../components/runlog/RunOverviewCard'
 import { ZonesCard } from '../components/today/ZonesCard'
+import { TileGrid } from '../components/today/TileGrid'
 import { PendingCheckins } from '../components/checkin/PendingCheckins'
 import { QuickLogRow } from '../components/habits/QuickLogRow'
 import { ChipButton } from '../components/ChipButton'
@@ -36,6 +37,9 @@ import { SyncingPill } from '../lib/r16'
 import { PullToRefresh, WaitingForRun } from '../lib/r18'
 import { useIllness } from '../lib/r17'
 import { useSyncing } from '../lib/syncFlag'
+
+/** Cards that ask for something now go above the tiles; the rest below them. */
+const ACT_NOW = new Set<TodayCardKey>(['comeback', 'weather_swap', 'checkins', 'injury', 'review', 'mood'])
 
 function greeting(): string {
   const h = new Date().getHours()
@@ -138,7 +142,9 @@ export default function Today() {
       <StaleNotice onSync={runSync} />
       {illness ? <IllnessHero illness={illness} /> : <TodayHero day={day} loading={week.isPending} />}
       <RecoveryCard />
-      {layout.map((key) => <TodaySlot key={key} cardKey={key}>{cards[key]}</TodaySlot>)}
+      {layout.filter((k) => ACT_NOW.has(k)).map((key) => <TodaySlot key={key} cardKey={key}>{cards[key]}</TodaySlot>)}
+      <TileGrid />
+      {layout.filter((k) => !ACT_NOW.has(k)).map((key) => <TodaySlot key={key} cardKey={key}>{cards[key]}</TodaySlot>)}
     </div>
   )
 }

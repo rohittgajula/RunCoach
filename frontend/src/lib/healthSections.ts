@@ -42,6 +42,8 @@ export const sections = {
   reports: once(() => import('../components/health/ReportsSection')),
   experiments: once(() => import('../components/experiments/ExperimentsSection')),
   compare: once(() => import('../components/health/CompareSection')),
+  runs: once(() => import('../components/health/RunProgressSection')),
+  zones: once(() => import('../components/health/ZonesSection')),
 }
 
 const BY_PATH: Record<string, Loader> = {
@@ -51,6 +53,7 @@ const BY_PATH: Record<string, Loader> = {
   labs: sections.labs, body: sections.body, hr: sections.hr,
   reports: sections.reports, 'reports/monthly': sections.reports, 'reports/improving': sections.reports,
   experiments: sections.experiments, compare: sections.compare,
+  runs: sections.runs, zones: sections.zones,
 }
 
 /** `rest` = the path segments after /health. Overview ships with the Health chunk. */

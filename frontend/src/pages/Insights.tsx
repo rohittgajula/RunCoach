@@ -36,6 +36,8 @@ const ReportsSection = lazy(() => sections.reports().then((m) => ({ default: m.R
 const MonthlyReportsPage = lazy(() => sections.reports().then((m) => ({ default: m.MonthlyReportsPage })))
 const ImprovingReportPage = lazy(() => sections.reports().then((m) => ({ default: m.ImprovingReportPage })))
 const ExperimentsSection = lazy(() => sections.experiments().then((m) => ({ default: m.ExperimentsSection })))
+const RunProgressSection = lazy(() => sections.runs().then((m) => ({ default: m.RunProgressSection })))
+const ZonesSection = lazy(() => sections.zones().then((m) => ({ default: m.ZonesSection })))
 const CompareSection = lazy(() => sections.compare().then((m) => ({ default: m.CompareSection })))
 
 /**
@@ -50,6 +52,8 @@ const SECTIONS: Array<{ key: string; to: string; label: string; end?: boolean; r
   { key: 'day', to: '/health/day', label: 'Day' },
   { key: 'sleep', to: '/health/sleep', label: 'Sleep', range: '4w' },
   { key: 'hr', to: '/health/hr', label: 'Heart rate', range: '4w' },
+  { key: 'runs', to: '/health/runs', label: 'Run progress' },
+  { key: 'zones', to: '/health/zones', label: 'Zones' },
   { key: 'fitness', to: '/health/fitness', label: 'Fitness', range: '6m' },
   { key: 'heart', to: '/health/heart', label: 'Heart', range: '3m' },
   { key: 'progress', to: '/health/progress', label: 'Progress' },
@@ -119,7 +123,8 @@ export default function Health() {
     <div className="page health-page">
       <div className="health-top">
         <PageHeader
-          title="Health"
+          back="/today"
+          title={section && section.key !== 'overview' ? section.label : 'Health'}
           right={<span className="health-head-right">{key && <RangePill period={period} onClick={() => setSheet(true)} />}<RefreshButton /></span>}
         />
         <PullToRefresh />
@@ -144,6 +149,8 @@ export default function Health() {
         <Routes>
           <Route index element={<OverviewSection />} />
           <Route path="day" element={<DaySection />} />
+          <Route path="runs" element={<RunProgressSection />} />
+          <Route path="zones" element={<ZonesSection />} />
           <Route path="day/trends" element={<DayTrendsSection />} />
           <Route path="fitness" element={<FitnessSection />} />
           <Route path="sleep" element={<SleepSection />} />

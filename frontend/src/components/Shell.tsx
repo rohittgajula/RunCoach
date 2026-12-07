@@ -8,7 +8,7 @@ import { SyncingPill, useAutoSync } from '../lib/r16'
 import { UpdateBanner } from '../lib/r18'
 import { useAuth } from '../lib/AuthContext'
 import { routeKey, startUsage, track } from '../lib/usage'
-import { CoachIcon, DietIcon, HealthIcon, ListIcon, PlanIcon, TodayIcon } from './Icons'
+import { CoachIcon, DietIcon, ListIcon, PlanIcon, TodayIcon } from './Icons'
 import { BadgeToast } from './me/Badges'
 import { GlobalToast } from './GlobalToast'
 import { SettingsSheet } from './SettingsSheet'
@@ -16,7 +16,7 @@ import { SettingsSheet } from './SettingsSheet'
 const TABS = [
   { to: '/today', label: 'Today', Icon: TodayIcon },
   { to: '/plan', label: 'Plan', Icon: PlanIcon },
-  { to: '/health', label: 'Health', Icon: HealthIcon },
+  // Health folded into Today (tiles open each stat's page); /health/* still routes.
   // Fifth tab: logging a meal is a several-times-a-day action, and it was
   // two taps and a sideways chip scroll inside Health. The bar was already
   // sized for six at 375px.
@@ -156,7 +156,7 @@ export function Shell({ children }: { children: ReactNode }) {
             <NavLink
               key={to}
               to={to}
-              className={({ isActive }) => `tab ${(pending ? pending === to : isActive) ? 'is-active' : ''}`}
+              className={({ isActive }) => `tab ${(pending ? pending === to : isActive || (to === '/today' && pathname.startsWith('/health'))) ? 'is-active' : ''}`}
               onClick={(event) => onTab(event, to, index)}
               {...intentHandlers(to)}
               onPointerDown={() => {

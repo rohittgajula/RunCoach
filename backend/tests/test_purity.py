@@ -31,6 +31,7 @@ PURE_MODULES = [
     "analysis.zones",
     "analysis.zones_guide",
     "planning.refresh",
+    "analysis.run_progress",
     "analysis.sleep",
     "analysis.form",
     "analysis.records",
