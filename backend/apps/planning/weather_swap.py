@@ -49,7 +49,7 @@ def _available(athlete) -> set[int]:
 
 
 def _last_date(plan) -> dt.date | None:
-    return plan.race.date - dt.timedelta(days=1) if plan.race else None
+    return plan.last_session_date()
 
 
 def expire_stale(athlete, today: dt.date) -> int:

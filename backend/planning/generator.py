@@ -83,6 +83,11 @@ class PlanConfig:
     max_run_days: int = 5
     beginner_max_run_days: int = 4
     beginner_run_km_per_week: float = 15.0
+    # No intervals or tempo at all. Goal and practice plans are for someone building
+    # toward running a distance without stopping: speed is not what gets them there,
+    # and a short hard rep chased on a lagging heart-rate number teaches the opposite
+    # of the easy running the goal needs. Race plans keep their quality sessions.
+    easy_only: bool = False
 
 
 @dataclass(frozen=True)
@@ -508,7 +513,8 @@ def _lay_out_week(
     remaining_km = max(week.planned_run_km - long_km, 0.0)
     per_session_km = remaining_km / len(others) if others else 0.0
 
-    hard_budget = min(shape["hard"], config.max_hard_sessions_per_week - 1)  # long counts as one
+    hard_budget = 0 if config.easy_only else \
+        min(shape["hard"], config.max_hard_sessions_per_week - 1)  # long counts as one
     sessions: list[Session] = []
     last_hard_day: int | None = None
 

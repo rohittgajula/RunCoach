@@ -142,7 +142,9 @@ def generate_practice(
     the weekly increase cap still decides how fast the ramp gets there, which
     is the part that keeps people uninjured.
     """
-    config = config or PlanConfig()
+    # Easy only: a practice or goal plan builds the ability to keep running, and
+    # every one of its sessions is aimed at that. See PlanConfig.easy_only.
+    config = replace(config or PlanConfig(), easy_only=True)
     weeks = max(1, int(weeks))
     phases = _phases(weeks)
 
@@ -648,10 +650,25 @@ def generate_goal(
     )
     weeks = max(verdict.weeks_available, 4)
 
+    # The volume ceiling has to leave room for the long run to HOLD the goal.
+    # Derived from the milestone ladder alone it stopped near 11.5 km a week, which
+    # caps the long run at about 47 minutes of running — so a non-stop 5 km that
+    # takes 53 could never fit inside it, and the last nine weeks of Rohit's plan
+    # repeated the same 78-minute long run. The weekly increase cap still decides
+    # how fast the ramp climbs toward it.
+    needed_km = verdict.peak_run_km_needed or None
+    if verdict.style == "nonstop":
+        holds_goal_km = math.ceil(
+            target_distance_km / PHASE_SHAPE["AEROBIC"]["long_share"] * 10) / 10
+        needed_km = max(needed_km or 0.0, holds_goal_km)
+
     plan = generate_practice(
-        plan_start, baseline, config, weeks=weeks,
-        min_peak_run_km=verdict.peak_run_km_needed or None,
+        plan_start, baseline, config, weeks=weeks, min_peak_run_km=needed_km,
     )
+    # Nothing after the date the athlete chose. The last generator week can run up
+    # to six days past it, and a session there is training for a goal already over.
+    for week in plan.weeks:
+        week.sessions = [s for s in week.sessions if s.date <= target_date]
 
     warnings = [_goal_warning(verdict, baseline), *plan.warnings[1:]]
     if verdict.style == "run_walk" and verdict.session_s >= LONG_SESSION_WARN_S:

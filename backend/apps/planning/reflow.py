@@ -63,7 +63,7 @@ def reflow_active_plan(athlete) -> dict | None:
         return None
     today = athlete.local_today
     available = [int(d) for d, on in (athlete.available_days or {}).items() if on]
-    last_date = plan.race.date - dt.timedelta(days=1) if plan.race else None
+    last_date = plan.last_session_date()
 
     workouts = {w.pk: w for w in plan.workouts.exclude(status__in=INACTIVE_STATUSES)}
     items = [Item(id=w.pk, date=w.date, kind=w.kind, duration_s=w.duration_s, status=w.status,

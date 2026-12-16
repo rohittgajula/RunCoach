@@ -146,6 +146,7 @@ def _apply_fields(athlete, workout: PlannedWorkout, steps, notes, via: str) -> N
         total = rules.total_s(steps)
         workout.title = rules.retitle(workout.title, total)[:120]
         workout.steps = steps
+        workout.description = rules.refresh_description(workout.description, steps) or ""
         workout.duration_s = total
         workout.load = rules.load_for(steps)
         workout.fueling = fueling_for(workout.kind, total,

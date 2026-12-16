@@ -85,6 +85,25 @@ class TrainingPlan(OwnedByAthlete):
     def __str__(self):
         return f"{self.name} ({self.status})"
 
+    def last_session_date(self):
+        """The last day a session may sit on: the day before the race, or a dated
+        goal's own target date. None for an open-ended practice plan.
+
+        A goal plan has no Race row, so every mover that only looked at the race
+        (re-flow, re-layout, weather swaps) could carry a session past the date the
+        athlete chose; Rohit's 5 km plan ended with intervals two days after it."""
+        import datetime as dt
+
+        if self.race_id:
+            return self.race.date - dt.timedelta(days=1)
+        summary = self.summary or {}
+        if summary.get("kind") == "goal" and summary.get("target_date"):
+            try:
+                return dt.date.fromisoformat(str(summary["target_date"]))
+            except ValueError:
+                return None
+        return None
+
 
 class PlanPhase(models.Model):
     """Consecutive generator weeks with the same phase, merged into one block."""

@@ -436,6 +436,47 @@ def set_hr_range(steps: list[dict], low: int, high: int, limits: Limits) -> list
     return out
 
 
+#: The opening sentence planning/workouts.build_workout writes for an easy, long or
+#: run/walk session. Only a description that still starts with one of these is
+#: rewritten after an edit; anything a person or another feature wrote stays.
+GENERATED_SUMMARY = re.compile(
+    r"^(One unbroken \d+:\d{2} run, plus \d+ shorter blocks? with walks between\."
+    r"|\d+ run blocks of about \d+:\d{2} with walks between\."
+    r"|One continuous \d+:\d{2} run\.)")
+
+
+def summary_for(steps) -> str | None:
+    """The generated opening sentence, worked out from the steps themselves.
+
+    The notes used to be written once, at generation, and never again: after a
+    session was shortened the watch said 6:30 and the notes still said "one unbroken
+    7:30 run". None for a session with no plain running blocks."""
+    runs = [int(s.get("duration_s") or 0) for s in steps or []
+            if s.get("kind") == "run" and s.get("intensity") != "walk"
+            and (s.get("duration_s") or 0) > 0]
+    if not runs:
+        return None
+    if len(runs) == 1:
+        return f"One continuous {clock(runs[0])} run."
+    longest = max(runs)
+    if runs.count(longest) == 1 and longest > sorted(runs)[-2] + 30:
+        others = len(runs) - 1
+        return (f"One unbroken {clock(longest)} run, plus {others} shorter block"
+                f"{'s' if others > 1 else ''} with walks between.")
+    return f"{len(runs)} run blocks of about {clock(runs[0])} with walks between."
+
+
+def refresh_description(description: str | None, steps) -> str | None:
+    """`description` with its generated opening sentence matched to `steps`."""
+    text = description or ""
+    if not GENERATED_SUMMARY.match(text):
+        return description
+    summary = summary_for(steps)
+    if summary is None:
+        return description
+    return GENERATED_SUMMARY.sub(summary, text, count=1)
+
+
 def retitle(title: str, total: int) -> str:
     """"45m easy aerobic run" / "Long run 60m" follow the new total minutes."""
     matches = re.findall(r"\b\d+m\b", title or "")

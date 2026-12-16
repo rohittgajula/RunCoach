@@ -126,7 +126,7 @@ def relayout_active_plan(athlete) -> dict | None:
     if plan is None or not phases:
         return None
     today, start = athlete.local_today, phases[0].start
-    last_date = plan.race.date - dt.timedelta(days=1) if plan.race else None
+    last_date = plan.last_session_date()
     runs = effective_runs(athlete, plan)
     config, bands = config_from_settings(), bands_for(athlete)
 
