@@ -29,7 +29,7 @@ SAME_LAP_SHARE = 0.12
 #: Back within this of the start = a lap is complete.
 LAP_CLOSE_M = 60.0
 #: A "lap" shorter than this is a GPS wobble near the start, not a loop.
-MIN_LAP_M = 600.0
+MIN_LAP_M = 300.0    # a 400 m track counts; Aug 21 was a 500 m loop read as 980 m at 600
 #: A track whose end is further than this from its start is out-and-something,
 #: not a loop: its whole distance is the route.
 LOOP_END_M = 150.0
@@ -81,6 +81,15 @@ def read_track(points: list[tuple[float, float, float | None]]) -> Track | None:
         elif best is not None:
             break
     is_loop = end_gap <= LOOP_END_M or lap is not None
+    # A real lap goes everywhere the run goes. A route that only passes near its
+    # start early on (25 Nov: 326 m into a 2.1 km loop) never gets as far out in
+    # that "lap" as the whole run does — so it is not a lap.
+    if lap:
+        far_all = max(haversine(start[0], start[1], p[0], p[1]) for p in pts)
+        far_lap = max((haversine(start[0], start[1], p[0], p[1]) for p in pts
+                       if (p[2] or 0) <= lap), default=0.0)
+        if far_lap < 0.8 * far_all:
+            lap = None
     lap_m = lap if lap and lap < total * 0.9 else total
     return Track(start=start, distance_m=total, lap_m=lap_m,
                  laps=round(total / lap_m, 1) if lap_m else 1.0, is_loop=is_loop)

@@ -285,3 +285,16 @@ def test_deleting_a_route_drops_its_name_from_sessions(api, athlete):
     assert api.delete(f"/api/routes/{route.pk}/").status_code == 204
     w.refresh_from_db()
     assert "Park loop" not in w.title and w.route is None and w.pre_route
+
+
+def test_a_short_loop_run_five_times_is_one_short_lap():
+    """21 Aug 2026: a ~500 m loop run five times read as one 980 m lap."""
+    t = rr.read_track(loop_points(500, laps=5))
+    assert abs(t.lap_m - 500) < 25 and t.laps == 5.0
+
+
+def test_passing_the_start_early_is_not_a_lap():
+    """25 Nov 2026: a 2.1 km loop that passes back by its start 300 m in."""
+    out_and_back = loop_points(300) + [(lat, lon, 300 + d) for lat, lon, d in loop_points(1800)]
+    t = rr.read_track(out_and_back)
+    assert t.lap_m > 1500
