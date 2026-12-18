@@ -204,6 +204,13 @@ class PlannedWorkout(OwnedByAthlete):
     pace_fast_s = models.PositiveSmallIntegerField(null=True, blank=True)
     # The athlete ran it their own way: no plan score, judged against their history.
     free_run = models.BooleanField(default=False)
+    # The route picked for this day, how many laps of it, and the steps as they were
+    # before the session was fitted to it — so picking another route refits from the
+    # plan, not from the last fit, and "no route" puts it back.
+    route = models.ForeignKey("activities.Route", on_delete=models.SET_NULL, null=True,
+                              blank=True, related_name="workouts")
+    route_laps = models.PositiveSmallIntegerField(default=1)
+    pre_route = models.JSONField(null=True, blank=True)
     # R17 §10: the Illness (health app) that paused it / that this return session is for.
     # Plain ids (not FKs) to keep the planning ↔ health migrations independent.
     paused_by_illness = models.PositiveIntegerField(null=True, blank=True, db_index=True)

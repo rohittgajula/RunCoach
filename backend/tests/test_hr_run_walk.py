@@ -209,3 +209,14 @@ def test_choice_changed_after_proposal_survives_acceptance(athlete):
     accept_plan(proposal)
     modes = dict(PlannedWorkout.objects.filter(plan=proposal).values_list("pk", "run_mode"))
     assert (modes[new_hr.pk], modes[new_back.pk], modes[new_hard.pk]) == ("hr", "", "")
+
+
+def test_app_edited_steps_with_auto_targets_still_run_by_heart_rate():
+    """18 Dec 2026: every session rebuilt through the editor carries target "auto";
+    switched to heart rate, the watch still got the timed blocks."""
+    edited = [dict(s, target="auto") for s in LONG]
+    assert hr_mode_plan(edited, 145, 125) is not None
+    p = build_payload({"title": "x", "duration_s": 2160, "steps": edited, "kind": "RUN_WALK",
+                       "hr_mode": MODE, "hr": HR})
+    assert "endConditionCompare" in str(p)
+    assert hr_mode_plan([dict(LONG[1], target="pace")], 145, 125) is None

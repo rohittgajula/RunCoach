@@ -394,3 +394,32 @@
 .avp-cap.is-over b { color: var(--bad); }
 .week-head .menu-wrap .menu { top: 100%; min-width: 0; }
 .week-head .menu button, .menu-up button { white-space: nowrap; }
+
+/* Routes: pick the day's loop */
+.route-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.route-chip {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
+  border: 1px solid var(--line, rgba(127,127,127,.25)); background: var(--card);
+  border-radius: 14px; padding: 8px 14px; cursor: pointer; color: var(--fg); font-weight: 600;
+}
+.route-chip.is-active { border-color: var(--ok); box-shadow: 0 0 0 1px var(--ok) inset; }
+.route-fit { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.route-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 0; border-top: 1px solid var(--line, rgba(127,127,127,.15)); }
+.route-row:first-of-type { border-top: none; }
+.route-name { width: 130px; }
+.link-row { background: none; border: none; text-align: left; padding: 0; color: inherit; cursor: pointer; }
+.route-table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; margin-top: 8px; }
+.route-table th, .route-table td { padding: 6px 4px; text-align: right; }
+.route-table th:first-child, .route-table td:first-child { text-align: left; }
+.route-table th { color: var(--muted); font-weight: 500; }
+.route-table tr.is-best td { color: var(--ok); font-weight: 600; }
+.route-card { display: flex; flex-direction: column; gap: 6px; padding: 12px 0; border-top: 1px solid var(--line, rgba(127,127,127,.15)); }
+.route-card:first-of-type { border-top: none; }
+.route-card .route-row { border-top: none; padding: 0; }
+.route-path-map { width: 100%; border-radius: 12px; overflow: hidden; }
+.route-picker .route-path-map { margin: 4px 0 8px; }
+.route-editor { display: flex; flex-direction: column; gap: 6px; }
+.route-handle span { display: block; width: 22px; height: 22px; border-radius: 50%; background: #fff; border: 3px solid #2f6bff; box-shadow: 0 1px 4px rgba(0,0,0,.5); box-sizing: border-box; }
+.route-handle.is-start span { background: #2cb84f; border-color: #fff; }
+.route-handle.is-picked span { background: #e3322b; border-color: #fff; transform: scale(1.2); }
+.route-mid span { display: flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 50%; background: rgba(47,107,255,.85); color: #fff; font-size: 13px; font-weight: 700; line-height: 1; }

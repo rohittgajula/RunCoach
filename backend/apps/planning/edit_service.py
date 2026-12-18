@@ -339,6 +339,8 @@ def undo_edit(athlete, workout_id) -> Outcome:
                 setattr(workout, f, workout.pre_edit[f])
         workout.edited_by, workout.edited_via = "", ""
         workout.edited_at, workout.pre_edit = None, None
+        # Back to the plan means no route either: the fit was one of the edits.
+        workout.route, workout.route_laps, workout.pre_route = None, 1, None
         workout.save()
         after = brief(workout.title, workout.steps or [])
         outcome = Outcome(workout=workout, changes={}, before=before, after=after,

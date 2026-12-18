@@ -247,7 +247,13 @@ def hr_mode_plan(steps: list[dict], run_to: int, walk_to: int) -> dict | None:
     run_to, walk until HR <= walk_to). reps is sized so the running cap is reachable
     with ~4-minute blocks; he laps out early when the cap or the session time is up.
     """
-    if any("target" in s for s in steps) or any(s.get("kind") in ("stride", "interval") for s in steps):
+    # A step the athlete pinned to a target of their own ("hr" band, "pace", "none")
+    # is a custom session: leave it on time. "auto" is what every app edit writes for
+    # an untouched target, so it still counts as plain run/walk — treating any "target"
+    # key as custom silently sent timed blocks to the watch for every edited session
+    # (18 Dec 2026: switched to heart rate, the watch still ran 2:30 / 1:30).
+    if any(s.get("target", "auto") not in ("auto", None) for s in steps) \
+            or any(s.get("kind") in ("stride", "interval") for s in steps):
         return None
     runs = [i for i, s in enumerate(steps) if s.get("intensity") != "walk"]
     if not runs:

@@ -5,6 +5,7 @@ import { ApiError, api, json } from './auth'
 import { addDays, todayISO } from './format'
 import { fullSync } from './r18'
 import type {
+  RouteFitPreview, RouteHistory, RouteShape, RoutesResponse,
   ActivityCard, CalendarResponse, DietDay, DietTrend, FitnessResponse, GarminStatus,
   Meal, MealEstimate, MemoryFact, Message, MetricEntriesResponse, MetricEntry, MetricKind,
   Plan, PlanSummary, ProfileSummary, Race, Range, SendResult, Thread, ThreadListItem,
@@ -1127,6 +1128,71 @@ export function useSetWeekRunMode() {
     onSuccess: () => {
       invalidatePlanData(client)
       client.invalidateQueries({ queryKey: ['workout'] })
+    },
+  })
+}
+
+// --- Routes: pick the day's loop, the session fits it -------------------------------
+
+export function useRoutes() {
+  return useQuery({ queryKey: ['routes'], queryFn: () => api<RoutesResponse>('/routes/') })
+}
+
+export function useCreateRoute() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (body: { name: string; activity_id?: number; lap_km?: number }) =>
+      api<RouteShape>('/routes/', { method: 'POST', ...json(body) }),
+    onSuccess: () => client.invalidateQueries({ queryKey: ['routes'] }),
+  })
+}
+
+export function useUpdateRoute() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, ...body }: { id: number; name?: string; path?: [number, number][] }) =>
+      api<RouteShape>(`/routes/${id}/`, { method: 'PATCH', ...json(body) }),
+    onSuccess: () => {
+      client.invalidateQueries({ queryKey: ['routes'] })
+      client.invalidateQueries({ queryKey: ['route-fit'] })
+    },
+  })
+}
+
+export function useDeleteRoute() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (id: number) => api<void>(`/routes/${id}/`, { method: 'DELETE' }),
+    onSuccess: () => client.invalidateQueries({ queryKey: ['routes'] }),
+  })
+}
+
+export function useRouteHistory(id: number | null) {
+  return useQuery({
+    queryKey: ['route-history', id], enabled: id != null,
+    queryFn: () => api<RouteHistory>(`/routes/${id}/history/`),
+  })
+}
+
+export function useRouteFit(workoutId: number, routeId: number | null, laps: number | null) {
+  return useQuery({
+    queryKey: ['route-fit', workoutId, routeId, laps], enabled: routeId != null,
+    queryFn: () => api<RouteFitPreview>(
+      `/workouts/${workoutId}/route/?route=${routeId}${laps ? `&laps=${laps}` : ''}`),
+  })
+}
+
+export function useSetWorkoutRoute() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, route_id, laps }: { id: number; route_id: number | null; laps?: number | null }) =>
+      route_id == null
+        ? api<{ workout_id: number }>(`/workouts/${id}/route/`, { method: 'DELETE' })
+        : api<{ workout_id: number }>(`/workouts/${id}/route/`, { method: 'POST', ...json({ route_id, laps }) }),
+    onSuccess: (_d, v) => {
+      client.invalidateQueries({ queryKey: ['workout', v.id] })
+      client.invalidateQueries({ queryKey: ['route-fit', v.id] })
+      invalidatePlanData(client)
     },
   })
 }

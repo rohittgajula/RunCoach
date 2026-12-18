@@ -17,6 +17,7 @@ import { PageHeader } from '../components/PageHeader'
 import { RacesCard } from '../components/profile/RacesCard'
 import { RemindersSection } from '../components/me/Reminders'
 import { ShoesSection } from '../components/me/Shoes'
+import { RoutesSection } from '../components/me/Routes'
 import { UsageSection } from '../components/me/UsageSection'
 import { useShell } from '../components/Shell'
 import { Skeleton } from '../components/States'
@@ -48,6 +49,7 @@ export default function Me() {
           teasers — bounced back to Me. */}
       <Route path="reminders" element={<SubPage title="Reminders"><RemindersSection /></SubPage>} />
       <Route path="shoes" element={<SubPage title="Shoes"><ShoesSection /></SubPage>} />
+      <Route path="routes" element={<SubPage title="Routes"><RoutesSection /></SubPage>} />
       {/* R26 §3: the evidence for what to remove. */}
       <Route path="usage" element={<SubPage title="What you actually use"><UsageSection /></SubPage>} />
       <Route path="*" element={<Navigate to="/me" replace />} />
@@ -107,6 +109,7 @@ function MeHome() {
         <Row to="/me/calendar" icon={<CalendarIcon size={20} />} title="Calendar sync" sub="See planned runs in Google or Apple Calendar" />
         <Row to="/me/reminders" icon={<BellIcon size={20} />} title="Reminders" sub="A nudge before a run, and the evening wake-up" />
         <Row to="/me/shoes" icon={<ShoeIcon size={20} />} title="Shoes" sub="Mileage per pair, and when a pair is done" />
+        <Row to="/me/routes" icon={<ShoeIcon size={20} />} title="Routes" sub="Your loops: pick one on a run day, compare runs on it" />
         <Row
           to="/me/badges"
           icon={<MedalIcon size={20} />}

@@ -325,3 +325,30 @@ class GarminDeletionCheck(OwnedByAthlete):
     detected_at = models.DateTimeField(auto_now_add=True)
     decision = models.CharField(max_length=8, blank=True, default="")    # keep
     decided_at = models.DateTimeField(null=True, blank=True)
+
+
+class Route(OwnedByAthlete):
+    """A loop the athlete runs, saved from a past run or suggested from history.
+
+    The start point is kept to recognise later runs on the same loop and never
+    leaves the server (the map hides the first and last 200 m for the same reason).
+    """
+
+    name = models.CharField(max_length=60)
+    lap_m = models.FloatField(help_text="One lap of the loop, in metres.")
+    start_lat = models.FloatField(null=True, blank=True)
+    start_lon = models.FloatField(null=True, blank=True)
+    source_activity = models.ForeignKey(
+        Activity, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+    # One lap as [[lat, lon], ...], simplified so it can be edited by dragging points.
+    # Empty for a route typed in by hand until one is drawn.
+    path = models.JSONField(default=list, blank=True)
+    # The athlete moved points on the map: lap_m now comes from the path, not the run.
+    edited = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["name"]
+
+    def __str__(self):
+        return f"{self.name} ({self.lap_m:.0f} m)"

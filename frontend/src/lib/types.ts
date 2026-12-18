@@ -147,6 +147,8 @@ export type Workout = {
   pace_alert?: { slow_s: number; fast_s: number } | null
   /** He ran it his own way: no plan score; compared with his history instead. */
   free_run?: boolean
+  /** The route picked for this day (the session was fitted to it). */
+  route?: { id: number; name: string; laps: number; lap_m: number } | null
 
   /** R7 §3 — Garmin upload state (null until sent). */
   garmin_workout_id?: string | number | null
@@ -1381,4 +1383,24 @@ export type TrainingArc = {
   peak: { run_s: number; block_s: number }
   notes: string[]
   weeks: ArcWeek[]
+}
+
+export interface RouteShape { id: number; name: string; lap_m: number; from_run: boolean; path: [number, number][]; edited: boolean }
+export interface RouteSuggestion { lap_m: number; runs: number; activity_id: number; last_run: string | null; path: [number, number][] }
+export interface RoutesResponse { routes: RouteShape[]; suggestions: RouteSuggestion[] }
+export interface StepBrief { duration_s: number; run_s: number; walk_s: number }
+export interface RouteFitPreview {
+  route: RouteShape; laps: number; route_m: number; planned_m: number
+  before: StepBrief; after: StepBrief
+  run_added_s: number; walk_added_s: number; short_m: number; too_long: boolean
+}
+export interface RouteHistoryRun {
+  activity_id: number; date: string; laps: number; total_s: number; run_s: number
+  run_hr: number | null; run_pace_s: number | null; longest_s: number
+  z3_share: number | null; beats_per_km: number | null
+}
+export interface RouteHistory {
+  route: RouteShape; runs: RouteHistoryRun[]
+  trend: 'better' | 'worse' | 'steady' | 'not_enough'; change_pct: number | null
+  best_beats_per_km: number | null
 }

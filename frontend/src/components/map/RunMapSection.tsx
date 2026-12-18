@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react'
 import { useAuth } from '../../lib/AuthContext'
 import { useActivityRoute } from '../../lib/queries'
 import { Skeleton } from '../States'
+import { SaveAsRoute } from './SaveAsRoute'
 
 // Leaflet + its CSS live in this chunk only; the main bundle never grows.
 const RouteMap = lazy(() => import('./RouteMap'))
@@ -35,6 +36,7 @@ export function RunMapSection({ activityId }: { activityId: number }) {
       <Suspense fallback={<Skeleton height={260} />}>
         <RouteMap route={r} zones={cuts} />
       </Suspense>
+      <SaveAsRoute activityId={activityId} />
     </section>
   )
 }

@@ -21,6 +21,7 @@ import { RunAnalysisSection } from './runlog/RunOverviewCard'
 import { HrModeCard } from './plan/HrModeCard'
 import { RunModeSwitch } from './plan/RunModeSwitch'
 import { BuzzAbove } from './plan/BuzzAbove'
+import { RoutePicker } from './plan/RoutePicker'
 import { PaceWarning } from './plan/PaceWarning'
 import { WorkoutBar } from './WorkoutBar'
 import { RunMapSection } from './map/RunMapSection'
@@ -152,6 +153,7 @@ export function WorkoutSheet({ workout, onClose }: { workout: Workout | null; on
               <StepsList steps={w.steps} />
             </section>
           ) : null}
+          {!done && <RoutePicker workout={w} today={todayISO()} />}
           {!done && <RunModeSwitch workout={w} today={todayISO()} />}
           {!done && <BuzzAbove workout={w} today={todayISO()} />}
           {!done && <PaceWarning workout={w} today={todayISO()} />}

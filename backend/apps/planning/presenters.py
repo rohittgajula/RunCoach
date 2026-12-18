@@ -124,6 +124,9 @@ def workout_json(workout: PlannedWorkout, guard_inputs: dict | None = None) -> d
         "alert_hr": workout.alert_hr,
         # He ran it his own way: no plan score, compared with his history instead.
         "free_run": workout.free_run,
+        "route": ({"id": workout.route_id, "name": workout.route.name,
+                   "laps": workout.route_laps, "lap_m": round(workout.route.lap_m)}
+                  if workout.route_id else None),
         "pace_alert": ({"slow_s": workout.pace_slow_s, "fast_s": workout.pace_fast_s}
                        if workout.pace_slow_s and workout.pace_fast_s else None),
         # R7 §1: morning check-in applied.
