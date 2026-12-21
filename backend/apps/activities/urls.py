@@ -1,6 +1,7 @@
 from django.urls import path
 
 from .compare_views import compare
+from .downloads import activity_download, running_context
 from .progress_views import progress, progress_review
 from .run_log import latest_run_overview_view, run_log_view, run_overview_view, zones_guide_view
 from .r17_views import (
@@ -21,6 +22,8 @@ urlpatterns = [
     path("activities/<int:pk>/", ActivityDetail.as_view(), name="activity-detail"),
     path("activities/<int:pk>/series/", activity_series, name="activity-series"),
     path("activities/<int:pk>/route/", activity_route, name="activity-route"),
+    path("activities/<int:pk>/download/", activity_download, name="activity-download"),
+    path("running-context/", running_context, name="running-context"),
     path("activities/<int:pk>/share-data/", share_data, name="activity-share-data"),
     path("activities/routes/", activity_routes, name="activity-routes"),
     path("progress/", progress, name="progress"),

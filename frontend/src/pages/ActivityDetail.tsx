@@ -14,7 +14,9 @@
  */
 
 import { useQuery, useMutation } from '@tanstack/react-query'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { ActivityMore } from '../components/activity/ActivityMore'
+import { ChipGroup } from '../components/ChipButton'
 import { api } from '../lib/auth'
 import { dur, pace as fmtPace } from '../lib/format'
 import { PageHeader } from '../components/PageHeader'
@@ -103,6 +105,7 @@ function Stat({ label, value, note }: { label: string; value: string; note?: str
 }
 
 export default function ActivityDetail() {
+  const navigate = useNavigate()
   const { id } = useParams<{ id: string }>()
 
   const detail = useQuery<Detail>({
@@ -137,7 +140,12 @@ export default function ActivityDetail() {
           weekday: 'short', day: 'numeric', month: 'short',
         })}
         back="/activities"
-        right={ran ? <RunShareButton activity={shareCard(a, m!)} /> : undefined}
+        right={
+          <ChipGroup>
+            {ran && <RunShareButton activity={shareCard(a, m!)} />}
+            <ActivityMore activityId={a.id} sport={a.sport} onDeleted={() => navigate('/activities')} />
+          </ChipGroup>
+        }
       />
 
       {a.workout_id != null && (

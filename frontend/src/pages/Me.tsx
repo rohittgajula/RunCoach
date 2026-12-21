@@ -1,6 +1,7 @@
 import { lazy, Suspense, useState } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { ExportSection } from '../components/account/ExportSection'
+import { DownloadRows } from '../components/activity/DownloadRows'
 import { WatchAlarmsCard } from '../components/alarm/AlarmCards'
 import { BadgesSection } from '../components/me/Badges'
 import { CoachMemory } from '../components/me/CoachMemory'
@@ -137,6 +138,10 @@ function MeHome() {
           sub="Keep or exclude data that may be off"
           aside={review.data?.pending ? <span className="row-badge">{review.data.pending}</span> : undefined}
         />
+        <DownloadRows base="/running-context/" stem={`running-context-${new Date().toISOString().slice(0, 10)}`} items={[
+          { as: 'md', ext: 'md', type: 'text/markdown', title: 'Download my running context', sub: 'Every run since the start, the plan, week by week, recovery — to analyse anywhere' },
+          { as: 'csv', ext: 'csv', type: 'text/csv', title: 'Download all activities (CSV)', sub: 'One row per activity, for a spreadsheet' },
+        ]} />
         <Row to="/me/deleted" icon={<TrashIcon size={20} />} title="Deleted activities" sub="Bring back an activity you deleted" />
         {/* "Clear data", not "Start over". The row sat in the right group under
             a name nobody searching for it would think of: people look for the
