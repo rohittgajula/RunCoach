@@ -153,7 +153,9 @@ README = """RunCoach data export ({date})
 One CSV per table (UTF-8, comma-separated, first row = column names). Dates are
 YYYY-MM-DD, times ISO 8601 (UTC unless the column says local). JSON-shaped cells
 (workout steps, report payloads, intraday-derived values) are compact JSON.
-athlete.json holds your profile and settings.
+athlete.json holds your profile and settings. seconds/ has one CSV per activity with
+every recorded second (heart rate, pace, cadence, altitude, run/walk/stop, and the
+running-dynamics sensors when the watch recorded them) — no GPS coordinates.
 
 Not included: the original .fit files and meal photos (download those from Garmin
 Connect / your phone), Garmin tokens and anything about other people.
@@ -177,6 +179,15 @@ def build_zip(athlete, path: Path) -> int:
         zf.writestr("athlete.json", json.dumps(athlete_json(athlete), indent=2))
         for name, (queryset, fields) in tables(athlete).items():
             zf.writestr(name, _csv(queryset, fields))
+        # Every second of every activity, one file each (seconds/<date>-<type>-<id>.csv).
+        from apps.activities.downloads import run_csv
+        from apps.activities.models import Activity
+
+        for activity in Activity.objects.filter(athlete=athlete).select_related("athlete") \
+                .order_by("started_at"):
+            if activity.records.exists():
+                zf.writestr(f"seconds/{activity.local_date:%Y-%m-%d}-{activity.sport}-"
+                            f"{activity.pk}.csv", run_csv(activity))
     partial.replace(path)
     return path.stat().st_size
 

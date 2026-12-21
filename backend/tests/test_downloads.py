@@ -33,7 +33,7 @@ def test_one_run_as_markdown_csv_and_fit(api, athlete):
         assert part in text
     assert "18.59" not in text                                     # no GPS in the file
     body = api.get(f"/api/activities/{a.pk}/download/?as=csv").content.decode()
-    assert body.splitlines()[0].startswith("seconds,distance_m,doing,heart_rate")
+    assert body.splitlines()[0].startswith("seconds,clock_time,distance_m,doing,heart_rate")
     assert ",run," in body and "18.59" not in body
     assert api.get(f"/api/activities/{a.pk}/download/?as=fit").status_code == 404
     assert api.get(f"/api/activities/{a.pk}/download/?as=x").status_code == 400
@@ -55,3 +55,31 @@ def test_whole_history_context(api, athlete):
 def test_downloads_are_private(api, athlete, other_athlete):
     a = _run(other_athlete, other_athlete.local_today)
     assert api.get(f"/api/activities/{a.pk}/download/").status_code == 404
+
+
+def test_every_second_of_every_run_in_one_file(api, athlete):
+    today = athlete.local_today
+    a1 = _run(athlete, today - dt.timedelta(days=4))
+    a2 = _run(athlete, today - dt.timedelta(days=2))
+    walk = make_activity(athlete, today - dt.timedelta(days=3), sport="walking", run_s=0)
+    ActivityRecord.objects.create(activity=walk, offset_s=0, heart_rate=100)
+    rows = api.get("/api/running-context/?as=seconds").content.decode().splitlines()
+    assert rows[0].startswith("date,activity_id,type,seconds,clock_time")
+    ids = {r.split(",")[1] for r in rows[1:]}
+    assert ids == {str(a1.pk), str(a2.pk)}                       # runs only
+    assert len(rows) == 1 + 2 * a1.records.count()
+    assert "18.59" not in "\n".join(rows)
+
+
+def test_account_export_has_every_second(athlete, tmp_path):
+    import zipfile
+
+    from apps.athletes.export import build_zip
+
+    a = _run(athlete, athlete.local_today - dt.timedelta(days=1))
+    path = tmp_path / "x.zip"
+    build_zip(athlete, path)
+    with zipfile.ZipFile(path) as zf:
+        names = [n for n in zf.namelist() if n.startswith("seconds/")]
+        assert names == [f"seconds/{a.local_date:%Y-%m-%d}-running-{a.pk}.csv"]
+        assert zf.read(names[0]).decode().count("\n") == 1 + a.records.count()

@@ -2,7 +2,7 @@
 or with a coach).
 
 GET /activities/<id>/download/?as=md|csv|fit   one run
-GET /running-context/?as=md|csv                    everything since the first run
+GET /running-context/?as=md|csv|seconds               everything since the first run
 
 * md  — readable on a phone and pasteable into any AI chat: the numbers AND what
         they mean (the glossary travels with the file).
@@ -234,27 +234,56 @@ def run_markdown(activity: Activity) -> str:
     return "\n".join(lines) + "\n"
 
 
-def run_csv(activity: Activity) -> str:
+SECOND_FIELDS = ("offset_s", "distance_m", "heart_rate", "speed_mps", "cadence_spm",
+                 "altitude_m", "stride_length_m", "vertical_oscillation_mm", "ground_contact_ms",
+                 "power_w", "respiration_rate", "temperature_c")
+SECOND_HEADER = ["seconds", "clock_time", "distance_m", "doing", "heart_rate", "pace_s_per_km",
+                 "speed_mps", "cadence_spm", "altitude_m", "stride_length_m",
+                 "vertical_oscillation_mm", "ground_contact_ms", "power_w",
+                 "respiration_rate", "temperature_c"]
+
+
+def _r(v, digits=1):
+    return "" if v is None else round(v, digits)
+
+
+def second_rows(activity: Activity):
+    """Every recorded second: what it was (run / walk / stop) and every sensor value."""
     segs = list(activity.segments.order_by("index").values_list(
         "start_offset_s", "duration_s", "kind"))
-    buf = io.StringIO()
-    w = csv.writer(buf)
-    w.writerow(["seconds", "distance_m", "doing", "heart_rate", "pace_s_per_km", "speed_mps",
-                "cadence_spm", "altitude_m", "stride_length_m"])
+    start = _local(activity.athlete, activity.started_at)
     i = 0
-    for r in activity.records.order_by("offset_s").values_list(
-            "offset_s", "distance_m", "heart_rate", "speed_mps", "cadence_spm", "altitude_m",
-            "stride_length_m"):
+    for r in activity.records.order_by("offset_s").values_list(*SECOND_FIELDS).iterator(2000):
         t = r[0]
         while i < len(segs) and t >= segs[i][0] + segs[i][1]:
             i += 1
         kind = segs[i][2] if i < len(segs) and segs[i][0] <= t else ""
         spd = r[3]
-        w.writerow([round(t, 1), round(r[1], 1) if r[1] is not None else "", kind,
-                    r[2] or "", round(1000 / spd) if spd and spd > 0.3 else "",
-                    round(spd, 2) if spd is not None else "", r[4] or "",
-                    round(r[5], 1) if r[5] is not None else "",
-                    round(r[6], 2) if r[6] is not None else ""])
+        yield [round(t, 1), f"{start + dt.timedelta(seconds=t):%H:%M:%S}", _r(r[1]), kind,
+               r[2] or "", round(1000 / spd) if spd and spd > 0.3 else "", _r(spd, 2),
+               r[4] or "", _r(r[5]), _r(r[6], 2), _r(r[7]), _r(r[8]), _r(r[9], 0),
+               _r(r[10]), _r(r[11])]
+
+
+def run_csv(activity: Activity) -> str:
+    buf = io.StringIO()
+    w = csv.writer(buf)
+    w.writerow(SECOND_HEADER)
+    w.writerows(second_rows(activity))
+    return buf.getvalue()
+
+
+def all_seconds_csv(athlete, runs_only: bool = True) -> str:
+    """Every second of every run in one file: date + activity id in front of each row."""
+    qs = Activity.objects.filter(athlete=athlete).select_related("athlete").order_by("started_at")
+    if runs_only:
+        qs = qs.filter(sport__icontains="run")
+    buf = io.StringIO()
+    w = csv.writer(buf)
+    w.writerow(["date", "activity_id", "type"] + SECOND_HEADER)
+    for a in qs:
+        lead = [a.local_date.isoformat(), a.pk, a.sport]
+        w.writerows(lead + row for row in second_rows(a))
     return buf.getvalue()
 
 
@@ -469,4 +498,6 @@ def running_context(request):
         return _attachment(context_markdown(athlete), f"running-context-{stamp}.md", "text/markdown")
     if fmt == "csv":
         return _attachment(context_csv(athlete), f"all-activities-{stamp}.csv", "text/csv")
-    return Response({"detail": "as= is md or csv."}, status=400)
+    if fmt == "seconds":
+        return _attachment(all_seconds_csv(athlete), f"every-second-all-runs-{stamp}.csv", "text/csv")
+    return Response({"detail": "as= is md, csv or seconds."}, status=400)

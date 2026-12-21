@@ -141,6 +141,7 @@ function MeHome() {
         <DownloadRows base="/running-context/" stem={`running-context-${new Date().toISOString().slice(0, 10)}`} items={[
           { as: 'md', ext: 'md', type: 'text/markdown', title: 'Download my running context', sub: 'Every run since the start, the plan, week by week, recovery — to analyse anywhere' },
           { as: 'csv', ext: 'csv', type: 'text/csv', title: 'Download all activities (CSV)', sub: 'One row per activity, for a spreadsheet' },
+          { as: 'seconds', ext: 'csv', type: 'text/csv', title: 'Download every second of every run (CSV)', sub: 'One file: HR, pace, cadence, altitude, run or walk — each second of each run' },
         ]} />
         <Row to="/me/deleted" icon={<TrashIcon size={20} />} title="Deleted activities" sub="Bring back an activity you deleted" />
         {/* "Clear data", not "Start over". The row sat in the right group under
