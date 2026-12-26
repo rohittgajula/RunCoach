@@ -423,3 +423,6 @@
 .route-handle.is-start span { background: #2cb84f; border-color: #fff; }
 .route-handle.is-picked span { background: #e3322b; border-color: #fff; transform: scale(1.2); }
 .route-mid span { display: flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 50%; background: rgba(47,107,255,.85); color: #fff; font-size: 13px; font-weight: 700; line-height: 1; }
+.route-fill { display: flex; flex-direction: column; gap: 6px; }
+.route-fills { display: flex; flex-direction: column; gap: 8px; }
+.route-fills .route-chip { width: 100%; align-items: flex-start; text-align: left; }

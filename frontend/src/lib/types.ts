@@ -148,7 +148,7 @@ export type Workout = {
   /** He ran it his own way: no plan score; compared with his history instead. */
   free_run?: boolean
   /** The route picked for this day (the session was fitted to it). */
-  route?: { id: number; name: string; laps: number; lap_m: number } | null
+  route?: { id: number; name: string; laps: number; lap_m: number; fill?: RouteFill } | null
 
   /** R7 §3 — Garmin upload state (null until sent). */
   garmin_workout_id?: string | number | null
@@ -1389,7 +1389,13 @@ export interface RouteShape { id: number; name: string; lap_m: number; from_run:
 export interface RouteSuggestion { lap_m: number; runs: number; activity_id: number; last_run: string | null; path: [number, number][] }
 export interface RoutesResponse { routes: RouteShape[]; suggestions: RouteSuggestion[] }
 export interface StepBrief { duration_s: number; run_s: number; walk_s: number }
+/** What a longer route's extra distance becomes, from no extra running to the most. */
+export type RouteFill = 'walk' | 'bit' | 'longer' | 'rounds'
+export interface RouteFillOption {
+  fill: RouteFill; total_s: number; run_s: number; walk_s: number; runs: number[]
+}
 export interface RouteFitPreview {
+  fill: RouteFill; much_more_running: boolean; options: RouteFillOption[]
   route: RouteShape; laps: number; route_m: number; planned_m: number
   before: StepBrief; after: StepBrief
   run_added_s: number; walk_added_s: number; short_m: number; too_long: boolean

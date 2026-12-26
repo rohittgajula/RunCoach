@@ -5,8 +5,8 @@ POST   /routes/                       {name, activity_id} or {name, lap_km}
 PATCH  /routes/<id>/                  {name?, path?} — path = the points after editing on the map
 DELETE /routes/<id>/
 GET    /routes/<id>/history/          every run on this route, compared
-GET    /workouts/<id>/route/?route=&laps=   what the session becomes on that route
-POST   /workouts/<id>/route/          {route_id, laps} — fit the session to the route
+GET    /workouts/<id>/route/?route=&laps=&fill=   what the session becomes on that route
+POST   /workouts/<id>/route/          {route_id, laps, fill} — fit the session to the route
 DELETE /workouts/<id>/route/          back to the session as planned
 
 Fitting goes through the normal workout edit (edit_service): the same validation,
@@ -203,20 +203,34 @@ def _base(workout: PlannedWorkout) -> dict:
     return {"steps": workout.steps or [], "title": workout.title}
 
 
-def _fit(athlete, workout: PlannedWorkout, route: Route, laps: int | None) -> dict:
+def _fit(athlete, workout: PlannedWorkout, route: Route, laps: int | None,
+         fill: str = "bit") -> dict:
     base = _base(workout)
+    if fill not in rr.FILLS:
+        raise ValueError("fill is walk, bit, longer or rounds.")
     run_pace, walk_pace = paces(athlete)
     laps = laps or rr.laps_needed(route.lap_m, base["steps"], run_pace, walk_pace)
     if not 1 <= laps <= 10:
         raise ValueError("Laps must be 1–10.")
-    fit = rr.fit_to_route(base["steps"], route.lap_m * laps, run_pace, walk_pace)
-    steps = [rules._with_duration(old, new["duration_s"])
-             for old, new in zip(base["steps"], fit["steps"])] + fit["steps"][len(base["steps"]):]
-    return {**fit, "steps": steps, "laps": laps, "base": base}
+    fit = rr.fit_to_route(base["steps"], route.lap_m * laps, run_pace, walk_pace, fill)
+    steps = [{**s, "label": rules.label_for(s.get("kind"), s.get("intensity"),
+                                            s["duration_s"], s.get("note"))}
+             for s in fit["steps"]]
+    return {**fit, "steps": steps, "laps": laps, "base": base, "fill": fill}
 
 
-def preview(athlete, workout: PlannedWorkout, route: Route, laps: int | None) -> dict:
-    fit = _fit(athlete, workout, route, laps)
+def _option(athlete, workout: PlannedWorkout, route: Route, laps: int, fill: str) -> dict:
+    """One way to use the extra distance, in the numbers he picks by."""
+    steps = _fit(athlete, workout, route, laps, fill)["steps"]
+    runs = [s["duration_s"] for s in steps if s.get("intensity") != "walk"]
+    total = sum(s["duration_s"] for s in steps)
+    return {"fill": fill, "total_s": total, "run_s": sum(runs),
+            "walk_s": total - sum(runs), "runs": runs}
+
+
+def preview(athlete, workout: PlannedWorkout, route: Route, laps: int | None,
+            fill: str = "bit") -> dict:
+    fit = _fit(athlete, workout, route, laps, fill)
     before, after = fit["base"]["steps"], fit["steps"]
     return {"route": route_json(route), "laps": fit["laps"],
             "route_m": fit["route_m"], "planned_m": fit["planned_m"],
@@ -224,6 +238,8 @@ def preview(athlete, workout: PlannedWorkout, route: Route, laps: int | None) ->
             "after": edit_service.brief(fit["base"]["title"], after),
             "run_added_s": fit["run_added_s"], "walk_added_s": fit["walk_added_s"],
             "short_m": fit["short_m"], "too_long": fit["too_long"],
+            "fill": fill, "much_more_running": fit["much_more_running"],
+            "options": [_option(athlete, workout, route, fit["laps"], f) for f in rr.FILLS],
             "steps": rules.edit_items(after)}
 
 
@@ -232,18 +248,18 @@ def _title(base_title: str, total_s: int, route: Route | None) -> str:
     return f"{title} · {route.name}"[:120] if route else title[:120]
 
 
-def apply(athlete, workout_id: int, route: Route, laps: int | None) -> dict:
+def apply(athlete, workout_id: int, route: Route, laps: int | None,
+          fill: str = "bit") -> dict:
     with transaction.atomic():
         workout = PlannedWorkout.objects.select_for_update().get(athlete=athlete,
                                                                  pk=workout_id)
         reason = edit_service.editable_reason(workout)
         if reason:
             raise edit_service.NotEditable(edit_service.NOT_EDITABLE_TEXT[reason])
-        fit = _fit(athlete, workout, route, laps)
+        fit = _fit(athlete, workout, route, laps, fill)
         base = fit["base"]
-        if not workout.pre_route:
-            workout.pre_route = base
-            workout.save(update_fields=["pre_route"])
+        workout.pre_route = {**base, "fill": fill}
+        workout.save(update_fields=["pre_route"])
     outcome = edit_service.edit_workout(athlete, workout.pk,
                                         {"steps": rules.edit_items(fit["steps"])}, via="app")
     workout.refresh_from_db()
@@ -363,9 +379,10 @@ def workout_route(request, pk: int):
         if route is None:
             return Response({"detail": "Pick one of your routes."}, status=400)
         laps = _int(source.get("laps"))
+        fill = str(source.get("fill") or "bit")
         if request.method == "GET":
-            return Response(preview(athlete, workout, route, laps))
-        return Response(apply(athlete, pk, route, laps))
+            return Response(preview(athlete, workout, route, laps, fill))
+        return Response(apply(athlete, pk, route, laps, fill))
     except edit_service.NotEditable as exc:
         return Response({"detail": str(exc)}, status=409)
     except (ValueError, rules.EditError) as exc:

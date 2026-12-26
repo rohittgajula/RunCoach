@@ -298,3 +298,58 @@ def test_passing_the_start_early_is_not_a_lap():
     out_and_back = loop_points(300) + [(lat, lon, 300 + d) for lat, lon, d in loop_points(1800)]
     t = rr.read_track(out_and_back)
     assert t.lap_m > 1500
+
+
+# --- what the extra distance becomes ------------------------------------------------------
+
+def test_what_the_extra_distance_becomes():
+    """27 Dec 2026: a 29 min long run (4/7/4) on two 2.4 km laps. He picks how much of
+    the extra is running, and no choice may make a run block shorter than a milder one."""
+    plan = steps(240, 420, 240)
+    fits = {f: rr.fit_to_route(plan, 4766, 622, 770, f) for f in rr.FILLS}
+    runs = {f: [s["duration_s"] for s in v["steps"] if s["intensity"] != "walk"]
+            for f, v in fits.items()}
+    assert runs["walk"] == [240, 420, 240]
+    assert runs["bit"] == [300, 510, 270]
+    assert sum(runs["longer"]) == 1440 and len(runs["longer"]) == 3
+    assert runs["rounds"][:3] == runs["bit"] and len(runs["rounds"]) > 3
+    assert all(a <= b for a, b in zip(runs["bit"], runs["longer"]))
+    assert max(runs["rounds"]) == 510                     # more blocks, none longer
+    for fit in fits.values():
+        assert abs(rr.covered_m(fit["steps"], 622, 770) - 4766) < 60
+        assert fit["run_added_s"] == run_s(fit["steps"]) - 900
+    assert fits["longer"]["much_more_running"] and not fits["bit"]["much_more_running"]
+
+
+def test_rounds_change_nothing_on_a_shorter_route():
+    plan = steps(240, 420, 240)
+    assert rr.fit_to_route(plan, 1900, 622, 770, "rounds") == rr.fit_to_route(plan, 1900, 622, 770)
+
+
+def test_a_continuous_run_gets_short_rounds():
+    plan = steps(1800)
+    fit = rr.fit_to_route(plan, 7000, 622, 770, "rounds")
+    added = [s for s in fit["steps"] if s["intensity"] != "walk"][1:]
+    assert added and all(s["duration_s"] == rr.ROUND_RUN_MAX_S for s in added)
+
+
+def test_fill_is_saved_changed_and_cleared(api, athlete):
+    route = Route.objects.create(athlete=athlete, name="Loop", lap_m=2383)
+    w = make_workout(athlete, tomorrow(athlete))
+    original = w.steps
+    url = f"/api/workouts/{w.pk}/route/"
+    shown = api.get(f"{url}?route={route.pk}&laps=2&fill=longer").json()
+    options = {o["fill"]: o for o in shown["options"]}
+    assert list(options) == ["walk", "bit", "longer", "rounds"]
+    assert options["longer"]["run_s"] == shown["after"]["run_s"] == sum(options["longer"]["runs"])
+    api.post(url, {"route_id": route.pk, "laps": 2, "fill": "longer"}, format="json")
+    w.refresh_from_db()
+    assert run_s(w.steps) == shown["after"]["run_s"]
+    assert api.get(f"/api/workouts/{w.pk}/").json()["route"]["fill"] == "longer"
+    api.post(url, {"route_id": route.pk, "laps": 2, "fill": "walk"}, format="json")
+    w.refresh_from_db()
+    assert run_s(w.steps) < shown["after"]["run_s"]        # refitted from the plan
+    assert api.get(f"{url}?route={route.pk}&fill=x").status_code == 400
+    api.delete(url)
+    w.refresh_from_db()
+    assert [s["duration_s"] for s in w.steps] == [s["duration_s"] for s in original]

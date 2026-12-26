@@ -249,37 +249,73 @@ def _spread_runs(steps: list[dict], add_s: int) -> list[int]:
     return durations
 
 
+#: What a longer route's extra distance becomes, mildest first: how much the planned run
+#: blocks may grow. "walk": not at all. "bit": a fifth. "longer": well past the plan.
+#: "rounds": a fifth, then more walk + run rounds. The rest is walked at the edges, and
+#: a run block is never shorter than the plan's.
+FILLS = {"walk": 0.0, "bit": RUN_ADD_SHARE, "longer": 0.60, "rounds": RUN_ADD_SHARE}
+ROUND_RUN_MAX_S = 300     # an added run block is never longer than this ...
+ROUND_WALK_S = 120        # ... and gets this much walking when the plan has no breaks
+#: Past this many times the planned running, say so before it is saved.
+MUCH_MORE_RUNNING = 1.5
+
+
+def add_rounds(steps: list[dict], gap_m: float, run_pace_s: float,
+               walk_pace_s: float) -> list[dict]:
+    """`steps` with as many walk + run rounds after the last run as fit in `gap_m`. A
+    round repeats the session's own shortest run block and its walk break, so the
+    longest unbroken run stays what it was."""
+    runs = [i for i, s in enumerate(steps)
+            if s.get("intensity") == "easy" and s.get("kind") == "run"]
+    if not runs:
+        return list(steps)
+    run = dict(min((steps[i] for i in runs), key=lambda s: int(s["duration_s"])))
+    run["duration_s"] = min(int(run["duration_s"]), ROUND_RUN_MAX_S)
+    walk = next((dict(s) for s in steps[runs[0]:runs[-1]] if s.get("intensity") == "walk"),
+                {"kind": "walk", "intensity": "walk", "duration_s": ROUND_WALK_S})
+    round_m = covered_m([walk, run], run_pace_s, walk_pace_s)
+    rounds = max(0, int(gap_m // round_m)) if round_m > 0 else 0
+    added = [dict(s) for _ in range(rounds) for s in (walk, run)]
+    return steps[:runs[-1] + 1] + added + steps[runs[-1] + 1:]
+
+
 def fit_to_route(steps: list[dict], route_m: float, run_pace_s: float,
-                 walk_pace_s: float) -> dict:
+                 walk_pace_s: float, fill: str = "bit") -> dict:
     """A session refitted to a route `route_m` long (laps already multiplied in).
 
     Longer route: the extra time is split evenly between running and walking, the
-    running part capped at RUN_ADD_SHARE of the planned running (MIN_RUN_ADD_S at
-    least); what the cap holds back is walked. Walking goes on the warm-up and
-    cool-down, so the run/walk blocks keep the plan's shape.
+    running part capped at the `fill`'s share of the planned running (see FILLS;
+    MIN_RUN_ADD_S at least, except for "walk"). "rounds" then adds run/walk rounds.
+    What is left is walked, on the warm-up and cool-down.
 
     Shorter route: only walking comes off (warm-up and cool-down, down to
     MIN_EDGE_WALK_S each); the planned running never shrinks. Whatever is still
     short is reported, to be walked out at the end or covered with another lap.
 
-    Returns {steps (new durations, same shape), run_added_s, walk_added_s,
-    planned_m, route_m, short_m, too_long}.
+    Returns {steps, run_added_s, walk_added_s, planned_m, route_m, short_m, too_long,
+    much_more_running}.
     """
+    planned = steps
     planned_m = covered_m(steps, run_pace_s, walk_pace_s)
     gap_m = route_m - planned_m
+    share = FILLS[fill]
     durations = [int(s.get("duration_s") or 0) for s in steps]
     run_s = sum(d for d, s in zip(durations, steps) if s.get("intensity") != "walk")
     warm, cool = _edges(steps)
-    run_added = walk_added = 0
+    walk_added = 0
     short_m = 0.0
 
     if gap_m > 0:
         both = gap_m / 1000 / (1 / run_pace_s + 1 / walk_pace_s)
-        cap = max(MIN_RUN_ADD_S, run_s * RUN_ADD_SHARE)
-        run_added = _grid_down(min(both, cap))
-        durations = _spread_runs(steps, run_added)
-        run_added = sum(durations) - sum(int(s.get("duration_s") or 0) for s in steps)
-        left_m = gap_m - run_added / run_pace_s * 1000
+        cap = max(MIN_RUN_ADD_S, run_s * share) if share else 0
+        durations = _spread_runs(steps, _grid_down(min(both, cap)))
+        steps = [{**s, "duration_s": d} for s, d in zip(steps, durations)]
+        left_m = route_m - covered_m(steps, run_pace_s, walk_pace_s)
+        if fill == "rounds":
+            steps = add_rounds(steps, left_m, run_pace_s, walk_pace_s)
+            left_m = route_m - covered_m(steps, run_pace_s, walk_pace_s)
+            durations = [int(s["duration_s"]) for s in steps]
+            warm, cool = _edges(steps)
         walk_added = _grid_up(max(0.0, left_m) / 1000 * walk_pace_s)
         if walk_added:
             if warm is not None and cool is not None and warm != cool:
@@ -308,9 +344,17 @@ def fit_to_route(steps: list[dict], route_m: float, run_pace_s: float,
     if len(durations) > len(steps):
         new_steps.append({"kind": "cooldown", "duration_s": durations[-1],
                           "intensity": "walk"})
+    def seconds(items, walking):
+        return sum(int(s.get("duration_s") or 0) for s in items
+                   if (s.get("intensity") == "walk") == walking)
+
+    planned_run = seconds(planned, False)
+    run_added = seconds(new_steps, False) - planned_run
+    walk_added = seconds(new_steps, True) - seconds(planned, True)
     return {"steps": new_steps, "run_added_s": run_added, "walk_added_s": walk_added,
             "planned_m": round(planned_m), "route_m": round(route_m),
-            "short_m": round(short_m), "too_long": walk_added > TOO_MUCH_WALK_S}
+            "short_m": round(short_m), "too_long": walk_added > TOO_MUCH_WALK_S,
+            "much_more_running": planned_run + run_added > planned_run * MUCH_MORE_RUNNING}
 
 
 # --- comparing runs on one route -------------------------------------------------------

@@ -5,7 +5,7 @@ import { ApiError, api, json } from './auth'
 import { addDays, todayISO } from './format'
 import { fullSync } from './r18'
 import type {
-  RouteFitPreview, RouteHistory, RouteShape, RoutesResponse,
+  RouteFill, RouteFitPreview, RouteHistory, RouteShape, RoutesResponse,
   ActivityCard, CalendarResponse, DietDay, DietTrend, FitnessResponse, GarminStatus,
   Meal, MealEstimate, MemoryFact, Message, MetricEntriesResponse, MetricEntry, MetricKind,
   Plan, PlanSummary, ProfileSummary, Race, Range, SendResult, Thread, ThreadListItem,
@@ -1174,21 +1174,22 @@ export function useRouteHistory(id: number | null) {
   })
 }
 
-export function useRouteFit(workoutId: number, routeId: number | null, laps: number | null) {
+export function useRouteFit(workoutId: number, routeId: number | null, laps: number | null, fill: RouteFill = 'bit') {
   return useQuery({
-    queryKey: ['route-fit', workoutId, routeId, laps], enabled: routeId != null,
+    queryKey: ['route-fit', workoutId, routeId, laps, fill], enabled: routeId != null,
+    placeholderData: (prev) => (prev?.route.id === routeId ? prev : undefined),
     queryFn: () => api<RouteFitPreview>(
-      `/workouts/${workoutId}/route/?route=${routeId}${laps ? `&laps=${laps}` : ''}`),
+      `/workouts/${workoutId}/route/?route=${routeId}&fill=${fill}${laps ? `&laps=${laps}` : ''}`),
   })
 }
 
 export function useSetWorkoutRoute() {
   const client = useQueryClient()
   return useMutation({
-    mutationFn: ({ id, route_id, laps }: { id: number; route_id: number | null; laps?: number | null }) =>
+    mutationFn: ({ id, route_id, laps, fill }: { id: number; route_id: number | null; laps?: number | null; fill?: RouteFill }) =>
       route_id == null
         ? api<{ workout_id: number }>(`/workouts/${id}/route/`, { method: 'DELETE' })
-        : api<{ workout_id: number }>(`/workouts/${id}/route/`, { method: 'POST', ...json({ route_id, laps }) }),
+        : api<{ workout_id: number }>(`/workouts/${id}/route/`, { method: 'POST', ...json({ route_id, laps, fill }) }),
     onSuccess: (_d, v) => {
       client.invalidateQueries({ queryKey: ['workout', v.id] })
       client.invalidateQueries({ queryKey: ['route-fit', v.id] })
