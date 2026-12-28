@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { dur, km, pace, parseDate, splitKm, timeOfDay, todayISO } from '../lib/format'
-import { errorText, useActivityAiReview, useActivityDetail, usePatchWorkout, useWorkout } from '../lib/queries'
+import { errorText, useActivityAiReview, useActivityDetail, usePatchWorkout, useSaveWorkoutAnswer, useWorkout } from '../lib/queries'
 import type { ActivityCard, Workout } from '../lib/types'
 import { ActualVsPlanned } from './actual/ActualVsPlanned'
 import { CoachReviewCard } from './actual/CoachReviewCard'
@@ -68,7 +68,7 @@ export function WorkoutSheet({ workout, onClose }: { workout: Workout | null; on
   const patch = usePatchWorkout()
   const [mode, setMode] = useState<'idle' | 'move' | 'skip'>('idle')
   const [moveTo, setMoveTo] = useState('')
-  const [current, setCurrent] = useState<Workout | null>(null)
+  const saveWorkout = useSaveWorkoutAnswer()
   const [editing, setEditing] = useState(false)
   const [editorMounted, setEditorMounted] = useState(false)
   const [toast, setToast] = useState('')
@@ -80,14 +80,13 @@ export function WorkoutSheet({ workout, onClose }: { workout: Workout | null; on
 
   // The calendar copy may predate the actual/compliance/review blocks; refetch on open.
   const fresh = useWorkout(workout?.id ?? null, workout ?? undefined).data
-  const base = fresh && workout && fresh.id === workout.id ? fresh : workout
-  // Show the server's answer after a move/skip without waiting for the calendar refetch.
-  const w = current && base && current.id === base.id ? current : base
+  // One copy only, in the query cache: a move / skip / edit writes its answer there, so
+  // whatever is changed next (route, run mode, buzz) shows too.
+  const w = fresh && workout && fresh.id === workout.id ? fresh : workout
   const done = !!w?.actual
 
   const close = () => {
     setMode('idle')
-    setCurrent(null)
     setEditing(false)
     setEditorMounted(false)
     patch.reset()
@@ -197,7 +196,7 @@ export function WorkoutSheet({ workout, onClose }: { workout: Workout | null; on
                   className="btn btn-primary btn-sm"
                   disabled={!moveTo || patch.isPending}
                   onClick={() =>
-                    patch.mutate({ id: w.id, date: moveTo }, { onSuccess: (data) => { setCurrent(data); setMode('idle') } })
+                    patch.mutate({ id: w.id, date: moveTo }, { onSuccess: (data) => { saveWorkout(data); setMode('idle') } })
                   }
                 >
                   {patch.isPending ? 'Moving…' : 'Move'}
@@ -215,7 +214,7 @@ export function WorkoutSheet({ workout, onClose }: { workout: Workout | null; on
                   className="btn btn-danger btn-sm"
                   disabled={patch.isPending}
                   onClick={() =>
-                    patch.mutate({ id: w.id, status: 'skipped' }, { onSuccess: (data) => { setCurrent(data); setMode('idle') } })
+                    patch.mutate({ id: w.id, status: 'skipped' }, { onSuccess: (data) => { saveWorkout(data); setMode('idle') } })
                   }
                 >
                   {patch.isPending ? 'Skipping…' : 'Skip workout'}
@@ -246,7 +245,7 @@ export function WorkoutSheet({ workout, onClose }: { workout: Workout | null; on
                   type="button"
                   className="btn btn-secondary"
                   disabled={patch.isPending}
-                  onClick={() => patch.mutate({ id: w.id, status: 'planned' }, { onSuccess: setCurrent })}
+                  onClick={() => patch.mutate({ id: w.id, status: 'planned' }, { onSuccess: saveWorkout })}
                 >
                   Restore
                 </button>
@@ -268,7 +267,7 @@ export function WorkoutSheet({ workout, onClose }: { workout: Workout | null; on
           onClose={() => setEditing(false)}
           onSaved={(r, how) => {
             const { warnings: _w, edit: _e, watch: _x, ...saved } = r
-            setCurrent(saved)
+            saveWorkout(saved)
             setEditing(false)
             import('../lib/r16edit').then((m) => setToast(m.watchToast(r, how === 'restored')))
           }}

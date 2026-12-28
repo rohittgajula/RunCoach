@@ -166,6 +166,13 @@ export const useWorkout = (id: number | null, initial?: Workout) =>
     staleTime: 0,
   })
 
+/** Put a session the server just answered with where every open sheet reads it. */
+export function useSaveWorkoutAnswer() {
+  const client = useQueryClient()
+  return (saved: Workout) =>
+    client.setQueryData<Workout>(['workout', saved.id], (old) => ({ ...old, ...saved }))
+}
+
 export function usePatchWorkout() {
   const client = useQueryClient()
   return useMutation({
@@ -1190,10 +1197,11 @@ export function useSetWorkoutRoute() {
       route_id == null
         ? api<{ workout_id: number }>(`/workouts/${id}/route/`, { method: 'DELETE' })
         : api<{ workout_id: number }>(`/workouts/${id}/route/`, { method: 'POST', ...json({ route_id, laps, fill }) }),
-    onSuccess: (_d, v) => {
-      client.invalidateQueries({ queryKey: ['workout', v.id] })
+    onSuccess: async (_d, v) => {
       client.invalidateQueries({ queryKey: ['route-fit', v.id] })
       invalidatePlanData(client)
+      // Stay "Saving…" until the session is back, or the old route shows again for a moment.
+      await client.refetchQueries({ queryKey: ['workout', v.id] }, { cancelRefetch: false })
     },
   })
 }

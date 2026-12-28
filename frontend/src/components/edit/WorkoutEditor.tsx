@@ -32,17 +32,27 @@ const SWATCH: Record<string, string> = {
  */
 export default function WorkoutEditor({ workoutId, open, onClose, onSaved }: Props) {
   const model = useEditModel(workoutId, open)
+  // Loaded fresh each time it opens, then left alone: a refetch (coming back to the app,
+  // a sync finishing) must not replace what is being edited.
+  const [wasOpen, setWasOpen] = useState(false)
+  const [shown, setShown] = useState<EditModel | null>(null)
+  if (open !== wasOpen) {
+    setWasOpen(open)
+    if (open) setShown(null)
+  } else if (open && !shown && model.data && !model.isFetching) {
+    setShown(model.data)
+  }
   return (
     <BottomSheet open={open} onClose={onClose} title="Edit workout" full label="Edit workout">
-      {model.isPending && <div className="ed"><Skeleton height={90} /><Skeleton lines={4} /></div>}
-      {model.isError && <ErrorState message={errorText(model.error, 'The editor did not load.')} onRetry={() => model.refetch()} />}
-      {model.data && !model.data.editable && (
+      {!shown && !model.isError && <div className="ed"><Skeleton height={90} /><Skeleton lines={4} /></div>}
+      {!shown && model.isError && <ErrorState message={errorText(model.error, 'The editor did not load.')} onRetry={() => model.refetch()} />}
+      {shown && !shown.editable && (
         <div className="ed">
-          <p className="notice">{model.data.reason || 'This workout can’t be edited any more.'}</p>
+          <p className="notice">{shown.reason || 'This workout can’t be edited any more.'}</p>
         </div>
       )}
-      {model.data?.editable && (
-        <Editor key={model.dataUpdatedAt} model={model.data} onClose={onClose} onSaved={onSaved} />
+      {shown?.editable && (
+        <Editor model={shown} onClose={onClose} onSaved={onSaved} />
       )}
     </BottomSheet>
   )
